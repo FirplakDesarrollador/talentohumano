@@ -222,9 +222,11 @@ Deno.serve(async (req: Request) => {
                 // El listado no trae la downloadUrl con $select recortado; se pide
                 // el item completo para obtener "@microsoft.graph.downloadUrl".
                 let downloadUrl: string | undefined;
+                let mimeType: string | undefined;
                 try {
                   const full = await graphGet(token, `https://graph.microsoft.com/v1.0/users/${UPN}/drive/items/${f.id}`);
                   downloadUrl = full["@microsoft.graph.downloadUrl"];
+                  mimeType = full.file?.mimeType;
                 } catch (_) { continue; }
                 if (!downloadUrl) continue;
 
@@ -234,7 +236,10 @@ Deno.serve(async (req: Request) => {
 
                 const storagePath = `${cat.categoria.toLowerCase()}/${carpetaOrigen.replace(/\s+/g, "_")}/Documentos/${sub}/${Date.now()}_${sanitizeFilename(f.name)}`;
 
-                const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, bytes, { upsert: false });
+                const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, bytes, {
+                  upsert: false,
+                  contentType: mimeType || fileRes.headers.get("content-type") || undefined,
+                });
                 if (uploadError) continue;
 
                 await supabase.from("archivo_digital_documentos").insert({
