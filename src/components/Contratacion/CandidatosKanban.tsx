@@ -12,6 +12,19 @@ interface Documento {
     created_at?: string
 }
 
+interface BeneficiarioCaja {
+    id: string
+    parentesco: string
+    nombre_completo: string
+    documentos: Documento[] | null
+}
+
+const PARENTESCO_LABELS: Record<string, string> = {
+    HIJO: 'Hijo/a',
+    ESPOSO_A: 'Esposo/a',
+    PADRE_MADRE: 'Padre o Madre',
+}
+
 interface Candidato {
     id: string
     nombre_completo: string
@@ -30,6 +43,7 @@ interface Candidato {
     fecha_nacimiento?: string | null
     lugar_nacimiento?: string | null
     documentos: Documento[] | null
+    beneficiarios?: BeneficiarioCaja[] | null
 }
 
 export function CandidatosKanban() {
@@ -870,10 +884,49 @@ function CandidateDetailModal({ candidate, onClose, onDeleted }: { candidate: Ca
                                 </a>
                             </div>
                         ))}
-                        {(!candidate.documentos || candidate.documentos.length === 0) && (
+                        {(!candidate.documentos || candidate.documentos.length === 0) && (!candidate.beneficiarios || candidate.beneficiarios.length === 0) && (
                             <div className="h-full flex flex-col items-center justify-center text-slate-300 opacity-50 py-20">
                                 <FileText size={48} className="mb-4" />
                                 <p className="font-bold">No hay documentos cargados</p>
+                            </div>
+                        )}
+
+                        {candidate.beneficiarios && candidate.beneficiarios.length > 0 && (
+                            <div className="pt-4">
+                                <div className="flex items-center gap-2 mb-4">
+                                    <Users size={20} className="text-blue-600" />
+                                    <h4 className="font-extrabold text-lg text-slate-800 tracking-tight">Afiliación Caja de Compensación</h4>
+                                </div>
+                                <div className="space-y-4">
+                                    {candidate.beneficiarios.map((b) => (
+                                        <div key={b.id} className="border-2 border-slate-50 rounded-[20px] p-5 bg-slate-50/50">
+                                            <div className="flex items-center gap-2 mb-3">
+                                                <span className="text-[10px] font-black bg-blue-100 text-blue-600 px-2 py-0.5 rounded uppercase tracking-widest">
+                                                    {PARENTESCO_LABELS[b.parentesco] || b.parentesco}
+                                                </span>
+                                                <h5 className="font-black text-slate-800 text-sm">{b.nombre_completo}</h5>
+                                            </div>
+                                            <div className="space-y-2">
+                                                {b.documentos?.map((doc, idx) => (
+                                                    <div key={idx} className="flex items-center justify-between gap-3 bg-white rounded-xl px-4 py-2.5 border border-slate-100">
+                                                        <span className="text-xs font-bold text-slate-600">{doc.tipo.replace(/_/g, ' ')}</span>
+                                                        <a
+                                                            href={doc.url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="text-[10px] font-black uppercase text-blue-600 hover:text-blue-800"
+                                                        >
+                                                            Ver Original
+                                                        </a>
+                                                    </div>
+                                                ))}
+                                                {(!b.documentos || b.documentos.length === 0) && (
+                                                    <p className="text-xs text-slate-400 font-medium">Sin documentos cargados</p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         )}
                     </div>

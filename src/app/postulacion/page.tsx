@@ -14,6 +14,8 @@ import {
     CheckCircle2,
     AlertCircle,
     Trash2,
+    Users,
+    Plus,
 } from 'lucide-react'
 
 const DOCUMENT_TYPES = [
@@ -32,6 +34,48 @@ const DOCUMENT_TYPES = [
 ]
 
 type UploadedFile = { url: string; name: string }
+
+type ParentescoBeneficiario = 'HIJO' | 'ESPOSO_A' | 'PADRE_MADRE'
+
+type Beneficiario = {
+    id: string
+    parentesco: ParentescoBeneficiario
+    nombre: string
+    documentos: Record<string, UploadedFile>
+}
+
+const PARENTESCO_CONFIG: Record<ParentescoBeneficiario, {
+    label: string
+    max: number | null
+    docs: { id: string; label: string; required: boolean }[]
+}> = {
+    HIJO: {
+        label: 'Hijo/a',
+        max: null,
+        docs: [
+            { id: 'REGISTRO_CIVIL', label: 'Registro Civil de Nacimiento', required: true },
+            { id: 'TARJETA_IDENTIDAD', label: 'Tarjeta de Identidad', required: false },
+            { id: 'CERTIFICADO_ESTUDIO', label: 'Certificado de Estudio', required: false },
+        ],
+    },
+    ESPOSO_A: {
+        label: 'Esposo/a',
+        max: 1,
+        docs: [
+            { id: 'ACTA_MATRIMONIO', label: 'Acta de Matrimonio', required: true },
+            { id: 'CEDULA', label: 'Cédula', required: true },
+        ],
+    },
+    PADRE_MADRE: {
+        label: 'Padre o Madre',
+        max: 2,
+        docs: [
+            { id: 'REGISTRO_CIVIL_EMPLEADO', label: 'Tu Registro Civil de Nacimiento', required: true },
+            { id: 'CEDULA_PADRE_MADRE', label: 'Cédula del padre o la madre', required: true },
+            { id: 'CERTIFICADO_EPS', label: 'Certificado EPS', required: true },
+        ],
+    },
+}
 
 export default function PostulacionPage() {
     const supabase = createClient()
@@ -57,6 +101,12 @@ export default function PostulacionPage() {
     const [uploadedFiles, setUploadedFiles] = useState<Record<string, UploadedFile>>({})
     const [uploadingStatus, setUploadingStatus] = useState<Record<string, boolean>>({})
     const [finishedCandidate, setFinishedCandidate] = useState<{ id: string } | null>(null)
+
+    const [afiliacionCaja, setAfiliacionCaja] = useState(false)
+    const [beneficiarios, setBeneficiarios] = useState<Beneficiario[]>([])
+    const beneficiarioFileInputRef = useRef<HTMLInputElement>(null)
+    const [activeBeneficiarioUpload, setActiveBeneficiarioUpload] = useState<{ beneficiarioId: string; docId: string } | null>(null)
+    const [beneficiarioUploadingStatus, setBeneficiarioUploadingStatus] = useState<Record<string, boolean>>({})
 
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [activeUploadType, setActiveUploadType] = useState<string | null>(null)
@@ -119,6 +169,80 @@ export default function PostulacionPage() {
         })
     }
 
+    const countByParentesco = (p: ParentescoBeneficiario) => beneficiarios.filter(b => b.parentesco === p).length
+
+    const addBeneficiario = (parentesco: ParentescoBeneficiario) => {
+        const max = PARENTESCO_CONFIG[parentesco].max
+        if (max !== null && countByParentesco(parentesco) >= max) return
+        setBeneficiarios(prev => [...prev, { id: Math.random().toString(36).substring(2), parentesco, nombre: '', documentos: {} }])
+    }
+
+    const removeBeneficiario = (id: string) => {
+        setBeneficiarios(prev => prev.filter(b => b.id !== id))
+    }
+
+    const updateBeneficiarioNombre = (id: string, nombre: string) => {
+        setBeneficiarios(prev => prev.map(b => b.id === id ? { ...b, nombre } : b))
+    }
+
+    const triggerBeneficiarioUpload = (beneficiarioId: string, docId: string) => {
+        setActiveBeneficiarioUpload({ beneficiarioId, docId })
+        beneficiarioFileInputRef.current?.click()
+    }
+
+    const removeBeneficiarioFile = (beneficiarioId: string, docId: string) => {
+        setBeneficiarios(prev => prev.map(b => {
+            if (b.id !== beneficiarioId) return b
+            const nextDocs = { ...b.documentos }
+            delete nextDocs[docId]
+            return { ...b, documentos: nextDocs }
+        }))
+    }
+
+    const handleBeneficiarioFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file || !activeBeneficiarioUpload) return
+        const { beneficiarioId, docId } = activeBeneficiarioUpload
+        const statusKey = `${beneficiarioId}_${docId}`
+
+        setBeneficiarioUploadingStatus(prev => ({ ...prev, [statusKey]: true }))
+
+        try {
+            const fileExt = file.name.includes('.') ? file.name.split('.').pop() : ''
+            const randomName = Math.random().toString(36).substring(2)
+            const fileName = `${Date.now()}_BENEFICIARIO_${docId}_${randomName}${fileExt ? `.${fileExt}` : ''}`
+            const { data, error } = await supabase.storage
+                .from('expedientes-postulacion')
+                .upload(fileName, file)
+
+            if (error) throw error
+
+            const { data: { publicUrl } } = supabase.storage
+                .from('expedientes-postulacion')
+                .getPublicUrl(data.path)
+
+            setBeneficiarios(prev => prev.map(b => b.id === beneficiarioId
+                ? { ...b, documentos: { ...b.documentos, [docId]: { url: publicUrl, name: file.name } } }
+                : b))
+        } catch (error: any) {
+            console.error('Upload error:', error)
+            const detail = error?.message || error?.error_description || error?.statusCode
+            alert(`Error al subir el archivo${detail ? `: ${detail}` : ''}. Intenta de nuevo.`)
+        } finally {
+            setBeneficiarioUploadingStatus(prev => ({ ...prev, [statusKey]: false }))
+            setActiveBeneficiarioUpload(null)
+        }
+    }
+
+    const isBeneficiarioCompleto = (b: Beneficiario) => {
+        if (!b.nombre.trim()) return false
+        return PARENTESCO_CONFIG[b.parentesco].docs
+            .filter(d => d.required)
+            .every(d => !!b.documentos[d.id])
+    }
+
+    const afiliacionValida = !afiliacionCaja || (beneficiarios.length > 0 && beneficiarios.every(isBeneficiarioCompleto))
+
     const handleFinalize = async () => {
         setLoading(true)
         try {
@@ -126,6 +250,15 @@ export default function PostulacionPage() {
                 tipo: typeId,
                 url: uploadedFiles[typeId].url,
             }))
+
+            const beneficiariosJson = afiliacionCaja ? beneficiarios.map(b => ({
+                parentesco: b.parentesco,
+                nombre_completo: b.nombre,
+                documentos: Object.keys(b.documentos).map(docId => ({
+                    tipo: docId,
+                    url: b.documentos[docId].url,
+                })),
+            })) : null
 
             const { data, error } = await (supabase.rpc as any)('save_postulacion', {
                 p_nombre_completo: name,
@@ -141,6 +274,7 @@ export default function PostulacionPage() {
                 p_direccion: direccion,
                 p_fecha_nacimiento: fechaNacimiento,
                 p_lugar_nacimiento: lugarNacimiento,
+                p_beneficiarios: beneficiariosJson,
             })
 
             if (error) throw error
@@ -157,7 +291,7 @@ export default function PostulacionPage() {
     }
 
     const mandatoryDocs = DOCUMENT_TYPES.filter(d => d.required)
-    const areAllMandatoryUploaded = mandatoryDocs.every(d => uploadedFiles[d.id])
+    const areAllMandatoryUploaded = mandatoryDocs.every(d => uploadedFiles[d.id]) && afiliacionValida
 
     return (
         <div className="bg-slate-50 text-slate-900 min-h-screen py-8 px-4 font-sans relative">
@@ -165,6 +299,12 @@ export default function PostulacionPage() {
                 type="file"
                 ref={fileInputRef}
                 onChange={handleFileSelect}
+                className="hidden"
+            />
+            <input
+                type="file"
+                ref={beneficiarioFileInputRef}
+                onChange={handleBeneficiarioFileSelect}
                 className="hidden"
             />
 
@@ -474,12 +614,130 @@ export default function PostulacionPage() {
                                     )
                                 })}
                             </div>
+
+                            <div className="p-8 border-t border-slate-100 space-y-6">
+                                <div
+                                    className={`flex items-start space-x-4 p-5 rounded-2xl transition-all cursor-pointer border-2 ${afiliacionCaja ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-transparent hover:border-slate-100'}`}
+                                    onClick={() => setAfiliacionCaja(!afiliacionCaja)}
+                                >
+                                    <div className={`mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center flex-shrink-0 ${afiliacionCaja ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300'}`}>
+                                        {afiliacionCaja && <CheckCircle2 size={16} />}
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-bold leading-snug text-slate-700 cursor-pointer select-none flex items-center gap-2">
+                                            <Users size={16} className="text-blue-600" />
+                                            Afiliar beneficiarios a la Caja de Compensación
+                                        </label>
+                                        <p className="text-xs text-slate-400 font-medium mt-1">Activa esto si deseas afiliar a tus hijos, esposo(a), o padres.</p>
+                                    </div>
+                                </div>
+
+                                {afiliacionCaja && (
+                                    <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                                        <div className="flex flex-wrap gap-2">
+                                            {(Object.keys(PARENTESCO_CONFIG) as ParentescoBeneficiario[]).map(p => {
+                                                const cfg = PARENTESCO_CONFIG[p]
+                                                const atMax = cfg.max !== null && countByParentesco(p) >= cfg.max
+                                                return (
+                                                    <button
+                                                        key={p}
+                                                        type="button"
+                                                        disabled={atMax}
+                                                        onClick={() => addBeneficiario(p)}
+                                                        className="flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-slate-600"
+                                                    >
+                                                        <Plus size={14} />
+                                                        {cfg.label}{cfg.max !== null ? ` (máx. ${cfg.max})` : ''}
+                                                    </button>
+                                                )
+                                            })}
+                                        </div>
+
+                                        {beneficiarios.length === 0 && (
+                                            <p className="text-xs text-amber-600 font-medium bg-amber-50 border border-amber-100 rounded-xl p-3">
+                                                Agrega al menos un beneficiario arriba para continuar con la afiliación.
+                                            </p>
+                                        )}
+
+                                        {beneficiarios.map((b) => (
+                                            <div key={b.id} className="border-2 border-slate-100 rounded-2xl p-5 space-y-4 bg-white">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="flex-1 space-y-2">
+                                                        <span className="text-[10px] font-black bg-blue-100 text-blue-600 px-2 py-0.5 rounded uppercase tracking-widest">{PARENTESCO_CONFIG[b.parentesco].label}</span>
+                                                        <input
+                                                            type="text"
+                                                            value={b.nombre}
+                                                            onChange={(e) => updateBeneficiarioNombre(b.id, e.target.value)}
+                                                            placeholder="Nombre completo del beneficiario"
+                                                            className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-600 transition-all text-sm font-medium"
+                                                        />
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeBeneficiario(b.id)}
+                                                        className="p-2 text-slate-300 hover:text-red-500 transition-colors flex-shrink-0"
+                                                    >
+                                                        <Trash2 size={18} />
+                                                    </button>
+                                                </div>
+
+                                                <div className="space-y-2">
+                                                    {PARENTESCO_CONFIG[b.parentesco].docs.map(docType => {
+                                                        const uploaded = b.documentos[docType.id]
+                                                        const isUploading = beneficiarioUploadingStatus[`${b.id}_${docType.id}`]
+                                                        return (
+                                                            <div
+                                                                key={docType.id}
+                                                                className={`flex items-center justify-between gap-3 border rounded-xl px-4 py-3 ${uploaded ? 'border-green-200 bg-green-50/30' : 'border-slate-100'}`}
+                                                            >
+                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                    <span className="text-xs font-bold text-slate-700 truncate">{docType.label}</span>
+                                                                    {docType.required
+                                                                        ? <span className="text-[9px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-black uppercase flex-shrink-0">Obligatorio</span>
+                                                                        : <span className="text-[9px] bg-slate-100 text-slate-400 px-1.5 py-0.5 rounded font-black uppercase flex-shrink-0">Opcional</span>}
+                                                                </div>
+
+                                                                {!uploaded && !isUploading && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => triggerBeneficiarioUpload(b.id, docType.id)}
+                                                                        className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[10px] font-black uppercase text-slate-500 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all flex-shrink-0"
+                                                                    >
+                                                                        Subir
+                                                                    </button>
+                                                                )}
+                                                                {isUploading && (
+                                                                    <Loader2 size={16} className="animate-spin text-blue-600 flex-shrink-0" />
+                                                                )}
+                                                                {uploaded && (
+                                                                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                                                                        <CheckCircle2 size={18} className="text-green-500" />
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => removeBeneficiarioFile(b.id, docType.id)}
+                                                                            className="p-1 text-slate-300 hover:text-red-500 transition-colors"
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )
+                                                    })}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
                             <div className="p-8 bg-slate-50 border-t border-slate-100 space-y-4">
                                 {!areAllMandatoryUploaded && (
                                     <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-start gap-3">
                                         <AlertCircle size={20} className="text-amber-600 mt-0.5 flex-shrink-0" />
                                         <p className="text-xs text-amber-700 font-medium leading-relaxed">
                                             Para finalizar, debes subir todos los documentos marcados como <span className="font-bold">Obligatorio</span>. Los opcionales puedes adjuntarlos después si lo deseas.
+                                            {!afiliacionValida && ' Revisa también que cada beneficiario de la afiliación tenga su nombre y sus documentos obligatorios.'}
                                         </p>
                                     </div>
                                 )}
