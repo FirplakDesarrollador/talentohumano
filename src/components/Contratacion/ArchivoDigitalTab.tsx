@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import {
     Search,
@@ -15,6 +15,7 @@ import {
     UploadCloud,
     Trash2,
     Cloud,
+    Pencil,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { SubirArchivoModal } from './SubirArchivoModal'
@@ -101,6 +102,9 @@ export function ArchivoDigitalTab({ initialBusqueda, initialCategoria }: Archivo
     const [docPorEliminar, setDocPorEliminar] = useState<{ doc: Documento; carpeta: string } | null>(null)
     const [eliminando, setEliminando] = useState(false)
     const [syncing, setSyncing] = useState(false)
+    const [replaceTarget, setReplaceTarget] = useState<{ doc: Documento; carpeta: string } | null>(null)
+    const [replacingId, setReplacingId] = useState<number | null>(null)
+    const replaceInputRef = useRef<HTMLInputElement>(null)
 
     // Si el padre cambia el filtro (ej. "Ver en Archivo Digital" desde un
     // empleado especifico), sincroniza categoria/busqueda con lo nuevo.
@@ -207,6 +211,43 @@ export function ArchivoDigitalTab({ initialBusqueda, initialCategoria }: Archivo
             toast.error(error.message || 'Error al eliminar el archivo')
         } finally {
             setEliminando(false)
+        }
+    }
+
+    const triggerReplace = (doc: Documento, carpeta: string) => {
+        setReplaceTarget({ doc, carpeta })
+        replaceInputRef.current?.click()
+    }
+
+    const handleReplaceFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        const target = replaceTarget
+        e.target.value = ''
+        if (!file || !target) return
+
+        const { doc, carpeta } = target
+        setReplacingId(doc.id)
+        try {
+            const formData = new FormData()
+            formData.append('id', String(doc.id))
+            formData.append('file', file)
+
+            const res = await fetch('/api/archivo-digital/reemplazar', { method: 'POST', body: formData })
+            const json = await res.json()
+            if (!res.ok) throw new Error(json.error || 'No se pudo reemplazar el archivo')
+
+            setFilesByFolder(prev => ({
+                ...prev,
+                [carpeta]: (prev[carpeta] || []).map(d => d.id === doc.id
+                    ? { ...d, nombre_archivo: json.nombre_archivo, tamano_bytes: json.tamano_bytes }
+                    : d),
+            }))
+            toast.success('Archivo reemplazado correctamente')
+        } catch (error: any) {
+            toast.error(error.message || 'Error al reemplazar el archivo')
+        } finally {
+            setReplacingId(null)
+            setReplaceTarget(null)
         }
     }
 
@@ -466,6 +507,19 @@ export function ArchivoDigitalTab({ initialBusqueda, initialCategoria }: Archivo
                                                                         )}
                                                                         <button
                                                                             type="button"
+                                                                            onClick={() => triggerReplace(doc, carpeta)}
+                                                                            disabled={replacingId === doc.id}
+                                                                            className="p-1.5 rounded-lg text-slate-300 hover:text-blue-500 hover:bg-blue-50 transition-colors disabled:opacity-60"
+                                                                            title="Reemplazar archivo"
+                                                                        >
+                                                                            {replacingId === doc.id ? (
+                                                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                                            ) : (
+                                                                                <Pencil className="h-4 w-4" />
+                                                                            )}
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
                                                                             onClick={() => setDocPorEliminar({ doc, carpeta })}
                                                                             className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
                                                                             title="Eliminar archivo"
@@ -489,6 +543,13 @@ export function ArchivoDigitalTab({ initialBusqueda, initialCategoria }: Archivo
                     })}
                 </div>
             )}
+
+            <input
+                ref={replaceInputRef}
+                type="file"
+                className="hidden"
+                onChange={handleReplaceFileSelect}
+            />
 
             <SubirArchivoModal
                 isOpen={uploadCarpeta !== null}
