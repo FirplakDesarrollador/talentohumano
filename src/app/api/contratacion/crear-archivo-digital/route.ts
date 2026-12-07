@@ -67,7 +67,16 @@ export async function POST(request: Request) {
             return NextResponse.json({ success: true, archivosCopiados: 0, mensaje: 'El candidato no tiene documentos para copiar' })
         }
 
-        const carpetaOrigen = nombreCompleto.trim().toUpperCase()
+        // Usamos el nombre registrado en Empleados (si existe) como fuente de
+        // verdad para la carpeta, en vez del nombre que el candidato escribio
+        // a mano en la postulacion publica (puede tener errores de tipeo).
+        const { data: empleadoExistente } = await admin
+            .from('empleados')
+            .select('nombreCompleto')
+            .eq('id', cedulaNum)
+            .maybeSingle()
+        const nombreParaCarpeta = empleadoExistente?.nombreCompleto || nombreCompleto
+        const carpetaOrigen = nombreParaCarpeta.trim().toUpperCase()
         const nombreCarpetaStorage = sanitizeStorageKey(carpetaOrigen)
 
         const { data: existentes } = await admin
