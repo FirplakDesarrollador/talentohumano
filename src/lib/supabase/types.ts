@@ -1193,6 +1193,7 @@ export interface Database {
                     fh_avance: number | null
                     fh_dias_transcurridos: number | null
                     fh_curso_5s: boolean | null
+                    fh_tiempo_limite: number | null
                     // Fase I fields
                     fi_id: number | null
                     fi_created_at: string | null
@@ -1238,6 +1239,7 @@ export interface Database {
                     fi_dias_transcurridos: number | null
                     fi_calificacion: number | null
                     fi_curso_5s: boolean | null
+                    fi_tiempo_limite: number | null
                     // Fase L fields
                     fl_id: number | null
                     fl_created_at: string | null
@@ -1259,6 +1261,7 @@ export interface Database {
                     fl_evidencias: string[] | null
                     fl_avance: number | null
                     fl_dias_transcurridos: number | null
+                    fl_tiempo_limite: number | null
                     // Fase U fields
                     fu_id: number | null
                     fu_created_at: string | null
