@@ -18,6 +18,9 @@ const NOMBRES_TIPO: Record<string, string> = {
     PENSION: 'Certificado pension',
     POLICIA: 'Antecedentes policia',
     PROCURADURIA: 'Antecedentes procuraduria',
+    BACHILLER: 'Acta de grado bachiller',
+    SUPERIOR: 'Diploma educacion superior',
+    MILITAR: 'Libreta militar',
 }
 
 function sanitizeFilename(name: string) {
@@ -36,6 +39,19 @@ function sanitizeStorageKey(text: string): string {
 function extensionDe(url: string): string {
     const match = url.split('?')[0].match(/\.([a-zA-Z0-9]+)$/)
     return match ? `.${match[1]}` : ''
+}
+
+// Varios documentos (p.ej. varios diplomas de educacion superior) pueden
+// compartir el mismo tipo/nombre base: se numera para no pisarse entre si
+// ni con archivos ya existentes en Archivo Digital.
+function nombreUnico(nombreBase: string, extension: string, usados: Set<string>): string {
+    let candidato = `${nombreBase}${extension}`
+    let i = 2
+    while (usados.has(candidato)) {
+        candidato = `${nombreBase} (${i})${extension}`
+        i++
+    }
+    return candidato
 }
 
 const MIME_POR_EXTENSION: Record<string, string> = {
@@ -99,14 +115,20 @@ export async function POST(request: Request) {
             .select('nombre_archivo')
             .eq('categoria', 'ACTIVOS')
             .eq('carpeta_origen', carpetaOrigen)
-        const nombresExistentes = new Set((existentes || []).map((r: any) => r.nombre_archivo))
+        const nombresExistentesAntes = new Set((existentes || []).map((r: any) => r.nombre_archivo))
+        const nombresReservados = new Set(nombresExistentesAntes)
 
         let archivosCopiados = 0
         for (const doc of documentos as { tipo: string; url: string }[]) {
             const extension = extensionDe(doc.url)
             const nombreBase = NOMBRES_TIPO[doc.tipo] || doc.tipo
-            const nombreArchivo = `${nombreBase}${extension}`
-            if (nombresExistentes.has(nombreArchivo)) continue // ya se habia copiado antes
+            const nombreSencillo = `${nombreBase}${extension}`
+            // El chequeo de "ya copiado" usa siempre el nombre sin numerar: si ya
+            // existe alguno para este tipo, asumimos que esta re-ejecucion (idempotente)
+            // ya copio este documento antes, aunque haya varios del mismo tipo (ej. diplomas).
+            if (nombresExistentesAntes.has(nombreSencillo)) continue // ya se habia copiado antes
+            const nombreArchivo = nombreUnico(nombreBase, extension, nombresReservados)
+            nombresReservados.add(nombreArchivo)
 
             const fileRes = await fetch(doc.url)
             if (!fileRes.ok) continue

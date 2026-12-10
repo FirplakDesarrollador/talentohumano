@@ -40,6 +40,7 @@ interface Candidato {
     cargo?: string | null
     area?: string | null
     direccion?: string | null
+    barrio?: string | null
     fecha_nacimiento?: string | null
     lugar_nacimiento?: string | null
     documentos: Documento[] | null
@@ -175,6 +176,7 @@ export function CandidatosKanban() {
         cargo: string
         salario: string
         direccion: string
+        barrio: string
         fecha_nacimiento: string
         lugar_nacimiento: string
         funcionesCargo: string
@@ -566,6 +568,7 @@ function CrearContratoModal({ candidate, existingCargos, saving, onClose, onConf
         cargo: string
         salario: string
         direccion: string
+        barrio: string
         fecha_nacimiento: string
         lugar_nacimiento: string
         funcionesCargo: string
@@ -587,6 +590,7 @@ function CrearContratoModal({ candidate, existingCargos, saving, onClose, onConf
     const [cargo, setCargo] = useState(candidate.cargo || '')
     const [salario, setSalario] = useState('')
     const [direccion, setDireccion] = useState(candidate.direccion || '')
+    const [barrio, setBarrio] = useState(candidate.barrio || '')
     const [fechaNacimiento, setFechaNacimiento] = useState(candidate.fecha_nacimiento || '')
     const [lugarNacimiento, setLugarNacimiento] = useState(candidate.lugar_nacimiento || '')
     const [funcionesCargo, setFuncionesCargo] = useState('')
@@ -680,6 +684,15 @@ function CrearContratoModal({ candidate, existingCargos, saving, onClose, onConf
                             />
                         </div>
 
+                        <div>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Barrio</label>
+                            <input
+                                value={barrio}
+                                onChange={(e) => setBarrio(e.target.value)}
+                                className="w-full h-11 px-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-600"
+                            />
+                        </div>
+
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Fecha nacimiento <span className="text-rose-500">*</span></label>
@@ -749,6 +762,7 @@ function CrearContratoModal({ candidate, existingCargos, saving, onClose, onConf
                                     cargo: cargo.trim(),
                                     salario,
                                     direccion,
+                                    barrio,
                                     fecha_nacimiento: fechaNacimiento,
                                     lugar_nacimiento: lugarNacimiento,
                                     funcionesCargo,
@@ -828,6 +842,7 @@ function CandidateDetailModal({ candidate, onClose, onDeleted }: { candidate: Ca
                             <DetailItem icon={PiggyBank} label="Cesantías" value={candidate.cesantias || 'N/A'} />
                             <DetailItem icon={Landmark} label="Cuenta Banco" value={`${candidate.banco || 'N/A'} - ${candidate.cuenta_bancaria || 'No Registra'}`} />
                             {candidate.direccion && <DetailItem icon={MapPin} label="Dirección" value={candidate.direccion} />}
+                            {candidate.barrio && <DetailItem icon={MapPin} label="Barrio" value={candidate.barrio} />}
                             {candidate.fecha_nacimiento && <DetailItem icon={Check} label="Fecha nacimiento" value={candidate.fecha_nacimiento} />}
                             {candidate.lugar_nacimiento && <DetailItem icon={MapPin} label="Lugar nacimiento" value={candidate.lugar_nacimiento} />}
                         </div>

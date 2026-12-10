@@ -18,7 +18,14 @@ import {
     Plus,
 } from 'lucide-react'
 
-const DOCUMENT_TYPES = [
+const DOCUMENT_TYPES: {
+    id: string
+    label: string
+    sub: string
+    required: boolean
+    icon: typeof FileText
+    multiple?: boolean
+}[] = [
     { id: 'HOJA_VIDA', label: 'Hoja de Vida', sub: 'Con foto actualizada', required: true, icon: FileText },
     { id: 'CEDULA', label: 'Cédula de Ciudadanía', sub: 'Ampliada al 150%', required: true, icon: CreditCard },
     { id: 'POLICIA', label: 'Certificado Policía (DAS)', sub: 'www.policia.gov.co', required: true, icon: ShieldCheck },
@@ -28,8 +35,8 @@ const DOCUMENT_TYPES = [
     { id: 'CESANTIAS', label: 'Certificado Cesantías', sub: 'Fondo de cesantías', required: true, icon: Building },
     { id: 'LABORAL', label: 'Certificado Laboral', sub: 'Últimos 3 años', required: true, icon: Briefcase },
     { id: 'BANCO', label: 'Certificado Bancario', sub: 'Banco de Bogotá o Bancolombia', required: true, icon: Landmark },
-    { id: 'BACHILLER', label: 'Acta de Grado Bachiller', sub: 'Opcional', required: false, icon: FileText },
-    { id: 'SUPERIOR', label: 'Diplomas Educación Superior', sub: 'Técnica, Profesional o Cursos', required: false, icon: FileText },
+    { id: 'BACHILLER', label: 'Acta de Grado Bachiller', sub: 'Grado de bachillerato', required: true, icon: FileText },
+    { id: 'SUPERIOR', label: 'Diplomas Educación Superior', sub: 'Técnica, Profesional o Cursos — puedes subir varios', required: false, icon: FileText, multiple: true },
     { id: 'MILITAR', label: 'Libreta Militar', sub: 'Opcional', required: false, icon: CreditCard },
 ]
 
@@ -88,6 +95,7 @@ export default function PostulacionPage() {
     const [email, setEmail] = useState('')
 
     const [direccion, setDireccion] = useState('')
+    const [barrio, setBarrio] = useState('')
     const [fechaNacimiento, setFechaNacimiento] = useState('')
     const [lugarNacimiento, setLugarNacimiento] = useState('')
 
@@ -98,7 +106,7 @@ export default function PostulacionPage() {
     const [cuenta, setCuenta] = useState('')
 
     const [legalAccepted, setLegalAccepted] = useState(false)
-    const [uploadedFiles, setUploadedFiles] = useState<Record<string, UploadedFile>>({})
+    const [uploadedFiles, setUploadedFiles] = useState<Record<string, UploadedFile[]>>({})
     const [uploadingStatus, setUploadingStatus] = useState<Record<string, boolean>>({})
     const [finishedCandidate, setFinishedCandidate] = useState<{ id: string } | null>(null)
 
@@ -145,7 +153,10 @@ export default function PostulacionPage() {
                 .from('expedientes-postulacion')
                 .getPublicUrl(data.path)
 
-            setUploadedFiles(prev => ({ ...prev, [activeUploadType]: { url: publicUrl, name: file.name } }))
+            setUploadedFiles(prev => ({
+                ...prev,
+                [activeUploadType]: [...(prev[activeUploadType] || []), { url: publicUrl, name: file.name }],
+            }))
         } catch (error: any) {
             console.error('Upload error:', error)
             const detail = error?.message || error?.error_description || error?.statusCode
@@ -161,10 +172,15 @@ export default function PostulacionPage() {
         fileInputRef.current?.click()
     }
 
-    const removeFile = (typeId: string) => {
+    const removeFile = (typeId: string, index?: number) => {
         setUploadedFiles(prev => {
             const next = { ...prev }
-            delete next[typeId]
+            if (index === undefined) {
+                delete next[typeId]
+            } else {
+                next[typeId] = (next[typeId] || []).filter((_, i) => i !== index)
+                if (next[typeId].length === 0) delete next[typeId]
+            }
             return next
         })
     }
@@ -246,10 +262,9 @@ export default function PostulacionPage() {
     const handleFinalize = async () => {
         setLoading(true)
         try {
-            const documentosJson = Object.keys(uploadedFiles).map(typeId => ({
-                tipo: typeId,
-                url: uploadedFiles[typeId].url,
-            }))
+            const documentosJson = Object.keys(uploadedFiles).flatMap(typeId =>
+                uploadedFiles[typeId].map(f => ({ tipo: typeId, url: f.url }))
+            )
 
             const beneficiariosJson = afiliacionCaja ? beneficiarios.map(b => ({
                 parentesco: b.parentesco,
@@ -272,6 +287,7 @@ export default function PostulacionPage() {
                 p_cuenta_bancaria: cuenta,
                 p_documentos: documentosJson,
                 p_direccion: direccion,
+                p_barrio: barrio,
                 p_fecha_nacimiento: fechaNacimiento,
                 p_lugar_nacimiento: lugarNacimiento,
                 p_beneficiarios: beneficiariosJson,
@@ -291,7 +307,7 @@ export default function PostulacionPage() {
     }
 
     const mandatoryDocs = DOCUMENT_TYPES.filter(d => d.required)
-    const areAllMandatoryUploaded = mandatoryDocs.every(d => uploadedFiles[d.id]) && afiliacionValida
+    const areAllMandatoryUploaded = mandatoryDocs.every(d => (uploadedFiles[d.id]?.length ?? 0) > 0) && afiliacionValida
 
     return (
         <div className="bg-slate-50 text-slate-900 min-h-screen py-8 px-4 font-sans relative">
@@ -393,6 +409,16 @@ export default function PostulacionPage() {
                                                 onChange={(e) => setDireccion(e.target.value)}
                                                 className="w-full h-12 px-5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-50 text-sm"
                                                 placeholder="Ej: Calle 10 # 5-20, Bogotá"
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Barrio</label>
+                                            <input
+                                                type="text"
+                                                value={barrio}
+                                                onChange={(e) => setBarrio(e.target.value)}
+                                                className="w-full h-12 px-5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-50 text-sm"
+                                                placeholder="Ej: El Poblado"
                                             />
                                         </div>
                                         <div className="space-y-2">
@@ -553,8 +579,10 @@ export default function PostulacionPage() {
                             </div>
                             <div className="p-8 space-y-4 max-h-[600px] overflow-y-auto pr-4">
                                 {DOCUMENT_TYPES.map((type) => {
-                                    const isUploaded = !!uploadedFiles[type.id]
+                                    const files = uploadedFiles[type.id] || []
+                                    const isUploaded = files.length > 0
                                     const isUploading = uploadingStatus[type.id]
+                                    const showUploadButton = type.multiple ? true : !isUploaded
 
                                     return (
                                         <div
@@ -575,39 +603,56 @@ export default function PostulacionPage() {
                                                     </div>
                                                 </div>
 
-                                                {!isUploaded && !isUploading && (
-                                                    <button
-                                                        onClick={() => triggerUpload(type.id)}
-                                                        className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-black uppercase text-slate-500 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all shadow-sm"
-                                                    >
-                                                        Subir
-                                                    </button>
-                                                )}
-
-                                                {isUploading && (
-                                                    <div className="flex items-center gap-2 text-blue-600 text-[11px] font-bold py-1 px-3 bg-blue-50 rounded-lg animate-pulse">
-                                                        <Loader2 size={14} className="animate-spin" />
-                                                        Cargando...
-                                                    </div>
-                                                )}
-
-                                                {isUploaded && (
-                                                    <div className="flex items-center gap-2">
+                                                <div className="flex items-center gap-2">
+                                                    {isUploaded && !type.multiple && (
                                                         <CheckCircle2 size={24} className="text-green-500" />
+                                                    )}
+
+                                                    {isUploading && (
+                                                        <div className="flex items-center gap-2 text-blue-600 text-[11px] font-bold py-1 px-3 bg-blue-50 rounded-lg animate-pulse">
+                                                            <Loader2 size={14} className="animate-spin" />
+                                                            Cargando...
+                                                        </div>
+                                                    )}
+
+                                                    {!isUploading && showUploadButton && (
+                                                        <button
+                                                            onClick={() => triggerUpload(type.id)}
+                                                            className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-black uppercase text-slate-500 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all shadow-sm"
+                                                        >
+                                                            {isUploaded ? 'Agregar otro' : 'Subir'}
+                                                        </button>
+                                                    )}
+
+                                                    {isUploaded && !type.multiple && (
                                                         <button
                                                             onClick={() => removeFile(type.id)}
                                                             className="p-2 text-slate-300 hover:text-red-500 transition-colors"
                                                         >
                                                             <Trash2 size={18} />
                                                         </button>
-                                                    </div>
-                                                )}
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {isUploaded && (
-                                                <div className="mt-3 text-[10px] text-green-700 font-mono flex items-center gap-1.5 bg-green-100/50 p-2 rounded-lg">
-                                                    <CheckCircle2 size={10} />
-                                                    Archivo: {uploadedFiles[type.id].name.substring(0, 40)}{uploadedFiles[type.id].name.length > 40 ? '...' : ''}
+                                                <div className="mt-3 space-y-1.5">
+                                                    {files.map((f, i) => (
+                                                        <div key={i} className="text-[10px] text-green-700 font-mono flex items-center justify-between gap-1.5 bg-green-100/50 p-2 rounded-lg">
+                                                            <span className="flex items-center gap-1.5 truncate">
+                                                                <CheckCircle2 size={10} className="shrink-0" />
+                                                                Archivo: {f.name.substring(0, 40)}{f.name.length > 40 ? '...' : ''}
+                                                            </span>
+                                                            {type.multiple && (
+                                                                <button
+                                                                    onClick={() => removeFile(type.id, i)}
+                                                                    className="p-1 text-green-700/50 hover:text-red-500 transition-colors shrink-0"
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    ))}
                                                 </div>
                                             )}
                                         </div>
