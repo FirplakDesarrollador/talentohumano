@@ -88,6 +88,7 @@ export default function PostulacionPage() {
     const [email, setEmail] = useState('')
 
     const [direccion, setDireccion] = useState('')
+    const [barrio, setBarrio] = useState('')
     const [fechaNacimiento, setFechaNacimiento] = useState('')
     const [lugarNacimiento, setLugarNacimiento] = useState('')
 
@@ -272,6 +273,7 @@ export default function PostulacionPage() {
                 p_cuenta_bancaria: cuenta,
                 p_documentos: documentosJson,
                 p_direccion: direccion,
+                p_barrio: barrio,
                 p_fecha_nacimiento: fechaNacimiento,
                 p_lugar_nacimiento: lugarNacimiento,
                 p_beneficiarios: beneficiariosJson,
@@ -393,6 +395,16 @@ export default function PostulacionPage() {
                                                 onChange={(e) => setDireccion(e.target.value)}
                                                 className="w-full h-12 px-5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-50 text-sm"
                                                 placeholder="Ej: Calle 10 # 5-20, Bogotá"
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Barrio</label>
+                                            <input
+                                                type="text"
+                                                value={barrio}
+                                                onChange={(e) => setBarrio(e.target.value)}
+                                                className="w-full h-12 px-5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-50 text-sm"
+                                                placeholder="Ej: El Poblado"
                                             />
                                         </div>
                                         <div className="space-y-2">

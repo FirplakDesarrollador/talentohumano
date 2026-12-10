@@ -290,6 +290,7 @@ export const FormularioGestorPersonal: React.FC<FormularioGestorPersonalProps> =
         nivel_cargo: '',
         // Contact
         direccion: '',
+        barrio: '',
         ciudad: '',
         telefono: '',
         celular: '',
@@ -478,6 +479,7 @@ export const FormularioGestorPersonal: React.FC<FormularioGestorPersonalProps> =
                         salario: emp.salario != null ? String(emp.salario) : '',
                         nivel_cargo: emp.nivel_cargo || emp.nivelCargo || '',
                         direccion: emp.direccion || '',
+                        barrio: emp.barrio || '',
                         ciudad: emp.ciudad || '',
                         telefono: emp.telefono || '',
                         celular: emp.celular || '',
@@ -564,6 +566,7 @@ export const FormularioGestorPersonal: React.FC<FormularioGestorPersonalProps> =
                 salario: formData.salario ? parseFloat(formData.salario) : null,
                 nivelCargo: formData.nivel_cargo || null,
                 direccion: formData.direccion || null,
+                barrio: formData.barrio || null,
                 ciudad: formData.ciudad || null,
                 telefono: formData.telefono || null,
                 celular: formData.celular || null,
@@ -1087,6 +1090,16 @@ export const FormularioGestorPersonal: React.FC<FormularioGestorPersonalProps> =
                             value={formData.direccion}
                             onChange={(e) => updateField('direccion', e.target.value)}
                             placeholder="Dirección de residencia"
+                            className={inputClass}
+                            disabled={isRestrictedSupervisor || isRestrictedCoordinator || isRestrictedJefe || isRestrictedDirector}
+                        />
+                    </FormField>
+
+                    <FormField label="Barrio" icon={<MapPin className="h-3 w-3" />}>
+                        <Input
+                            value={formData.barrio}
+                            onChange={(e) => updateField('barrio', e.target.value)}
+                            placeholder="Barrio de residencia"
                             className={inputClass}
                             disabled={isRestrictedSupervisor || isRestrictedCoordinator || isRestrictedJefe || isRestrictedDirector}
                         />

@@ -21,7 +21,7 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
         }
 
-        const { empleadoId, tipo, cargo, salario, direccion, fecha_nacimiento, lugar_nacimiento, funcionesCargo, fechaInicioContrato, fechaFinContrato } = await request.json()
+        const { empleadoId, tipo, cargo, salario, direccion, barrio, fecha_nacimiento, lugar_nacimiento, funcionesCargo, fechaInicioContrato, fechaFinContrato } = await request.json()
 
         const empleadoIdNum = Number(empleadoId)
         if (!Number.isFinite(empleadoIdNum) || empleadoIdNum <= 0) {
@@ -60,6 +60,7 @@ export async function POST(request: Request) {
                 cargo: cargo.trim(),
                 salario: salarioNum,
                 direccion: direccion.trim(),
+                barrio: barrio?.trim() || null,
                 fecha_nacimiento,
                 lugar_nacimiento: lugar_nacimiento.trim(),
                 tipo_contrato: tipo,

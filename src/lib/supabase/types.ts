@@ -34,6 +34,7 @@ export interface Database {
                     referido: string | null
                     // Información de Contacto
                     direccion: string | null
+                    barrio: string | null
                     ciudad: string | null
                     telefono: string | null
                     celular: string | null
@@ -105,6 +106,7 @@ export interface Database {
                     referido?: string | null
                     // Información de Contacto
                     direccion?: string | null
+                    barrio?: string | null
                     ciudad?: string | null
                     telefono?: string | null
                     celular?: string | null
@@ -176,6 +178,7 @@ export interface Database {
                     referido?: string | null
                     // Información de Contacto
                     direccion?: string | null
+                    barrio?: string | null
                     ciudad?: string | null
                     telefono?: string | null
                     celular?: string | null
