@@ -38,6 +38,21 @@ function extensionDe(url: string): string {
     return match ? `.${match[1]}` : ''
 }
 
+const MIME_POR_EXTENSION: Record<string, string> = {
+    '.pdf': 'application/pdf',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.doc': 'application/msword',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+}
+
+// Sin esto, Supabase Storage guarda el archivo con un content-type generico
+// (o incorrecto) y el navegador no lo puede previsualizar (texto/PDF corrupto).
+function mimeTypeDe(extension: string, contentTypeDelFetch: string | null): string {
+    return MIME_POR_EXTENSION[extension.toLowerCase()] || contentTypeDelFetch || 'application/octet-stream'
+}
+
 export async function POST(request: Request) {
     try {
         const supabase = await createClient()
@@ -88,17 +103,19 @@ export async function POST(request: Request) {
 
         let archivosCopiados = 0
         for (const doc of documentos as { tipo: string; url: string }[]) {
+            const extension = extensionDe(doc.url)
             const nombreBase = NOMBRES_TIPO[doc.tipo] || doc.tipo
-            const nombreArchivo = `${nombreBase}${extensionDe(doc.url)}`
+            const nombreArchivo = `${nombreBase}${extension}`
             if (nombresExistentes.has(nombreArchivo)) continue // ya se habia copiado antes
 
             const fileRes = await fetch(doc.url)
             if (!fileRes.ok) continue
             const bytes = new Uint8Array(await fileRes.arrayBuffer())
+            const contentType = mimeTypeDe(extension, fileRes.headers.get('content-type'))
 
             const storagePath = `activos/${nombreCarpetaStorage}/Documentos/Documentos/${Date.now()}_${sanitizeFilename(nombreArchivo)}`
 
-            const { error: uploadError } = await admin.storage.from(BUCKET).upload(storagePath, bytes, { upsert: false })
+            const { error: uploadError } = await admin.storage.from(BUCKET).upload(storagePath, bytes, { upsert: false, contentType })
             if (uploadError) {
                 console.error('Error subiendo documento de postulacion a Archivo Digital:', doc.tipo, uploadError)
                 continue
@@ -127,6 +144,7 @@ export async function POST(request: Request) {
                 nombreArchivo,
                 bytes,
                 documentoId: inserted?.id,
+                contentType,
             })
         }
 
