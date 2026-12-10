@@ -183,6 +183,23 @@ const SignatureWidget = ({
     )
 }
 
+// Dias transcurridos en la fase + limite esperado para el cargo (cargos.TiempoH/I/L)
+// y un aviso "Atrasado" cuando ya se supero ese limite y la fase sigue sin completar.
+const DiasFaseInfo = ({ dias, limite, completado }: { dias: number, limite: number | null | undefined, completado?: boolean | null }) => {
+    const atrasado = !completado && !!limite && dias > limite
+    return (
+        <div className="flex items-center gap-2 text-gray-600 font-medium whitespace-nowrap flex-wrap">
+            <Calendar className="h-5 w-5 shrink-0" />
+            <span>{dias} días en esta fase{limite ? ` (límite: ${limite})` : ''}</span>
+            {atrasado && (
+                <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full uppercase tracking-wide">
+                    Atrasado
+                </span>
+            )}
+        </div>
+    )
+}
+
 const PhaseHeader = ({ title, progress, isOpen, onClick }: { title: string, progress: number, isOpen: boolean, onClick: () => void }) => (
     <div
         onClick={onClick}
@@ -625,10 +642,7 @@ export function HiluComponent({ empleado, onUpdate, currentUser, restrictToMante
                     <CardContent className={`p-6 space-y-6 bg-[#f8f9fa] ${!canEditPhase('H') ? 'opacity-70 pointer-events-none' : ''}`}>
                         {/* Top Row: Info & Primary Checks */}
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-                            <div className="flex items-center gap-2 text-gray-600 font-medium whitespace-nowrap">
-                                <Calendar className="h-5 w-5" />
-                                <span>{localEmpleado.fh_dias_transcurridos || 0} días en esta fase</span>
-                            </div>
+                            <DiasFaseInfo dias={localEmpleado.fh_dias_transcurridos || 0} limite={localEmpleado.fh_tiempo_limite} completado={localEmpleado.fh_completado} />
 
                             <div className="relative">
                                 <Label className="absolute -top-2 left-2 bg-[#f8f9fa] px-1 text-xs text-gray-500">Fecha de inicio</Label>
@@ -835,10 +849,7 @@ export function HiluComponent({ empleado, onUpdate, currentUser, restrictToMante
                                 <>
                                     {/* Row 1: Primary Checks */}
                                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                                        <div className="flex items-center gap-2 text-gray-600 font-medium whitespace-nowrap">
-                                            <Calendar className="h-5 w-5" />
-                                            <span>{localEmpleado.fi_dias_transcurridos || 0} días en esta fase</span>
-                                        </div>
+                                        <DiasFaseInfo dias={localEmpleado.fi_dias_transcurridos || 0} limite={localEmpleado.fi_tiempo_limite} completado={localEmpleado.fi_completado} />
                                         <div className="relative">
                                             <Label className="absolute -top-2 left-2 bg-[#f8f9fa] px-1 text-xs text-gray-500">Fecha de inicio</Label>
                                             <div className="bg-gray-200 rounded-md h-10 flex items-center px-3 text-gray-600 text-sm">
@@ -1007,10 +1018,7 @@ export function HiluComponent({ empleado, onUpdate, currentUser, restrictToMante
                     <CardContent className="p-6 space-y-6 bg-[#f8f9fa]">
                         {role === 'OPERARIO' ? (
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-                                <div className="flex items-center gap-2 text-gray-600 font-medium whitespace-nowrap">
-                                    <Calendar className="h-5 w-5" />
-                                    <span>{localEmpleado.fl_dias_transcurridos || 0} días en esta fase</span>
-                                </div>
+                                <DiasFaseInfo dias={localEmpleado.fl_dias_transcurridos || 0} limite={localEmpleado.fl_tiempo_limite} completado={localEmpleado.fl_completado} />
                                 <div className="relative">
                                     <Label className="absolute -top-2 left-2 bg-[#f8f9fa] px-1 text-xs text-gray-500">Fecha de inicio</Label>
                                     <div className="bg-gray-200 rounded-md h-10 flex items-center px-3 text-gray-600 text-sm">
@@ -1020,10 +1028,7 @@ export function HiluComponent({ empleado, onUpdate, currentUser, restrictToMante
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-                                <div className="flex items-center gap-2 text-gray-600 font-medium whitespace-nowrap">
-                                    <Calendar className="h-5 w-5" />
-                                    <span>{localEmpleado.fl_dias_transcurridos || 0} días en esta fase</span>
-                                </div>
+                                <DiasFaseInfo dias={localEmpleado.fl_dias_transcurridos || 0} limite={localEmpleado.fl_tiempo_limite} completado={localEmpleado.fl_completado} />
                                 <div className="relative">
                                     <Label className="absolute -top-2 left-2 bg-[#f8f9fa] px-1 text-xs text-gray-500">Fecha de inicio</Label>
                                     <div className="bg-gray-200 rounded-md h-10 flex items-center px-3 text-gray-600 text-sm">
