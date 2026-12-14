@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { generarContratoTerminoFijoDocx, convertirDocxAPdf, sumarMeses, formatearFechaLarga } from '@/lib/contratos/generarContratoTerminoFijo';
 import { generarContratoIndefinidoDocx } from '@/lib/contratos/generarContratoIndefinido';
 import { pushArchivoDigitalAOneDrive } from '@/lib/archivoDigital/pushToOneDrive';
+import { decryptSalario } from '@/lib/crypto/salario';
 
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
 const RENATA_EMAIL = 'renata.lainez@firplak.com';
@@ -117,12 +118,13 @@ export async function POST(request: Request) {
             .single();
         if (alertaError || !alerta) throw alertaError || new Error('Alerta no encontrada');
 
-        const { data: empleado, error: empError } = await supabase
+        const { data: empleadoRow, error: empError } = await supabase
             .from('empleados')
-            .select('id, nombreCompleto, cargo, planta, correo_electronico, direccion, fecha_nacimiento, lugar_nacimiento, salario')
+            .select('id, nombreCompleto, cargo, planta, correo_electronico, direccion, fecha_nacimiento, lugar_nacimiento, salario_enc')
             .eq('id', alerta.empleado_id)
             .single();
-        if (empError || !empleado) throw empError || new Error('Empleado no encontrado');
+        if (empError || !empleadoRow) throw empError || new Error('Empleado no encontrado');
+        const empleado = { ...(empleadoRow as any), salario: decryptSalario((empleadoRow as any).salario_enc) };
 
         const decisionLabel = DECISION_LABELS[decision] || decision;
 
