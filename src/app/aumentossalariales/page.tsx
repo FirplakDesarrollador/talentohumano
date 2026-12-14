@@ -38,6 +38,10 @@ export default function AumentosSalarialesPage() {
     const [currentUser, setCurrentUser] = useState<any>(null)
     const [approvingId, setApprovingId] = useState<number | null>(null)
     const [pendingDecision, setPendingDecision] = useState<{ item: any; decision: 'Aprobada' | 'Rechazada' } | null>(null)
+    // true cuando el salario actual se logro precargar (desencriptado) desde
+    // /api/aumentos-salariales/salario-actual; controla si el campo queda
+    // bloqueado/informativo o editable a mano.
+    const [salarioAutoCargado, setSalarioAutoCargado] = useState(false)
 
     // Form state
     const [formData, setFormData] = useState({
@@ -388,12 +392,24 @@ export default function AumentosSalarialesPage() {
         const idDisplay = emp.cedula?.toString() || emp.id?.toString() || ''
         setCedula(idDisplay)
 
-        // Trae el salario actual directamente del registro del empleado, para
-        // no depender de que el solicitante lo escriba (y se equivoque) a mano.
-        setFormData(prev => ({
-            ...prev,
-            salarioActual: emp.salario != null ? String(emp.salario) : ''
-        }))
+        // El salario ya no viaja en texto plano en la busqueda de empleados
+        // (queda cifrado en empleados.salario_enc): se trae aparte, ya
+        // desencriptado, via una ruta de servidor que valida que este
+        // usuario tenga permiso (jefe directo, admin, etc.) para verlo.
+        setFormData(prev => ({ ...prev, salarioActual: '' }))
+        setSalarioAutoCargado(false)
+        try {
+            const res = await fetch(`/api/aumentos-salariales/salario-actual?empleadoId=${emp.id}`)
+            if (res.ok) {
+                const json = await res.json()
+                if (json.salario != null) {
+                    setFormData(prev => ({ ...prev, salarioActual: String(json.salario) }))
+                    setSalarioAutoCargado(true)
+                }
+            }
+        } catch (err) {
+            console.error('Error obteniendo salario actual:', err)
+        }
 
         setLoading(true)
         setError(null)
@@ -425,6 +441,7 @@ export default function AumentosSalarialesPage() {
         setSuccess(null)
         setHistory([])
         setActiveTab('create')
+        setSalarioAutoCargado(false)
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -667,13 +684,13 @@ export default function AumentosSalarialesPage() {
                                                                 className="h-12 text-lg font-medium disabled:cursor-default disabled:opacity-100 disabled:bg-gray-100"
                                                                 value={formData.salarioActual}
                                                                 onChange={(e) => setFormData({ ...formData, salarioActual: e.target.value })}
-                                                                disabled={empleado?.salario != null}
+                                                                disabled={salarioAutoCargado}
                                                                 required
                                                             />
                                                             <div className="mt-1 text-sm font-bold text-[#2a7b37]">
                                                                 {formatCurrency(formData.salarioActual)}
                                                             </div>
-                                                            {empleado?.salario != null ? (
+                                                            {salarioAutoCargado ? (
                                                                 <p className="mt-1 text-[11px] text-gray-400">Tomado automáticamente del registro del empleado</p>
                                                             ) : (
                                                                 <p className="mt-1 text-[11px] text-amber-600">Este empleado no tiene salario registrado, ingrésalo manualmente</p>

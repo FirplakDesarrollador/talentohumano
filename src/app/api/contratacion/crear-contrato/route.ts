@@ -5,6 +5,7 @@ import { ADMIN_EMAILS } from '@/lib/constants/roles'
 import { generarContratoTerminoFijoDocx, convertirDocxAPdf, formatearFechaLarga } from '@/lib/contratos/generarContratoTerminoFijo'
 import { generarContratoIndefinidoDocx } from '@/lib/contratos/generarContratoIndefinido'
 import { pushArchivoDigitalAOneDrive } from '@/lib/archivoDigital/pushToOneDrive'
+import { encryptSalario } from '@/lib/crypto/salario'
 
 function sanitizeStorageKey(text: string): string {
     return text
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
             .from('empleados')
             .update({
                 cargo: cargo.trim(),
-                salario: salarioNum,
+                salario_enc: encryptSalario(salarioNum),
                 direccion: direccion.trim(),
                 barrio: barrio?.trim() || null,
                 fecha_nacimiento,

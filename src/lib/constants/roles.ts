@@ -345,6 +345,14 @@ export const ADMIN_EMAILS_SIN_SALARIO = [
     'talentos@firplak.com',
 ];
 
+/**
+ * Correos sin rol de admin que igual pueden ver/editar el salario en el
+ * Gestor de Personal. Usado tanto en el formulario (para mostrar el campo)
+ * como en la ruta de servidor que desencripta/encripta el salario (para
+ * autorizar), asi que debe ser la unica fuente de verdad para esta lista.
+ */
+export const SALARIO_CON_ACCESO = ['ismael.correa@firplak.com'];
+
 // For backward compatibility during migration
 export const ROLES = NIVELES_CARGO;
 export const ADMIN_ROLES = ADMIN_LEVELS;

@@ -41,7 +41,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePlantas } from '@/lib/hooks/usePlantas';
-import { ADMIN_EMAILS, ADMIN_EMAILS_SIN_SALARIO, RESTRICTED_SUPERVISORS, COORDINADORES_CON_ACCESO, JEFES_CON_ACCESO, JEFES_MUEBLES_CEFI, JEFES_ALMACEN_CEDI, JEFES_INGENIERIA_MOLDES, JEFES_MOLDES, DIRECTORES_CON_ACCESO } from '@/lib/constants/roles';
+import { ADMIN_EMAILS, ADMIN_EMAILS_SIN_SALARIO, SALARIO_CON_ACCESO, RESTRICTED_SUPERVISORS, COORDINADORES_CON_ACCESO, JEFES_CON_ACCESO, JEFES_MUEBLES_CEFI, JEFES_ALMACEN_CEDI, JEFES_INGENIERIA_MOLDES, JEFES_MOLDES, DIRECTORES_CON_ACCESO } from '@/lib/constants/roles';
 import Image from 'next/image';
 import type { Database } from '@/lib/supabase/types';
 
@@ -97,8 +97,6 @@ const TIPOS_PANTALON = ['Jean clasico indigo', 'Pantalon beige hombre', 'Pantalo
 const SEXOS = ['Masculino', 'Femenino'];
 // Centro de Costos y Zona son visibles solo para administradores y estas dos personas.
 const CAMPOS_RESTRINGIDOS_CON_ACCESO = ['ismael.correa@firplak.com', 'luis.escobar@firplak.com'];
-// Salario es visible solo para administradores e Ismael Correa (no Luis Guillermo Escobar).
-const SALARIO_CON_ACCESO = ['ismael.correa@firplak.com'];
 
 // Fixed Section Component
 const FormSection: React.FC<{
@@ -476,7 +474,10 @@ export const FormularioGestorPersonal: React.FC<FormularioGestorPersonalProps> =
                         tipo_contrato: emp.tipo_contrato || '',
                         fecha_inicio_contrato_actual: emp.fecha_inicio_contrato_actual || '',
                         fecha_fin_contrato_actual: emp.fecha_fin_contrato_actual || '',
-                        salario: emp.salario != null ? String(emp.salario) : '',
+                        // El salario ya no viene en este select (queda cifrado en
+                        // empleados.salario_enc) — se trae aparte mas abajo, desencriptado
+                        // via /api/empleados/salario, solo si el usuario tiene acceso.
+                        salario: '',
                         nivel_cargo: emp.nivel_cargo || emp.nivelCargo || '',
                         direccion: emp.direccion || '',
                         barrio: emp.barrio || '',
@@ -539,6 +540,24 @@ export const FormularioGestorPersonal: React.FC<FormularioGestorPersonalProps> =
         fetchEmpleado();
     }, [id, supabase]);
 
+    // El salario se trae aparte, ya desencriptado, via una ruta de servidor que
+    // revisa permisos (la clave de cifrado nunca llega al navegador). Si el
+    // usuario no tiene acceso, la ruta responde 403 y el campo queda vacío.
+    useEffect(() => {
+        if (!id || isNaN(id) || !canSeeSalario) return;
+        const fetchSalario = async () => {
+            try {
+                const res = await fetch(`/api/empleados/salario?id=${id}`);
+                if (!res.ok) return;
+                const json = await res.json();
+                setFormData(prev => ({ ...prev, salario: json.salario != null ? String(json.salario) : '' }));
+            } catch (err) {
+                console.error('Error obteniendo salario:', err);
+            }
+        };
+        fetchSalario();
+    }, [id, canSeeSalario]);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -563,7 +582,10 @@ export const FormularioGestorPersonal: React.FC<FormularioGestorPersonalProps> =
                 tipo_contrato: formData.tipo_contrato || null,
                 fecha_inicio_contrato_actual: formData.fecha_inicio_contrato_actual || null,
                 fecha_fin_contrato_actual: formData.fecha_fin_contrato_actual || null,
-                salario: formData.salario ? parseFloat(formData.salario) : null,
+                // El salario NO va en este payload: se encripta/guarda aparte via
+                // /api/empleados/salario (ver mas abajo), para que nunca pase en
+                // texto plano por el cliente de Supabase ni quede en la tabla sin
+                // cifrar.
                 nivelCargo: formData.nivel_cargo || null,
                 direccion: formData.direccion || null,
                 barrio: formData.barrio || null,
@@ -608,6 +630,30 @@ export const FormularioGestorPersonal: React.FC<FormularioGestorPersonalProps> =
                 const { error } = await (supabase as any).from('empleados').insert([{ ...dataToSave, created: new Date().toISOString() }]);
                 if (error) throw error;
                 toast.success('Empleado creado');
+            }
+
+            // El salario se guarda encriptado via una ruta de servidor aparte —
+            // solo si este usuario tiene permiso de verlo/editarlo, para no pisar
+            // con null el valor real cuando alguien sin acceso guarda el resto
+            // del formulario.
+            if (canSeeSalario) {
+                try {
+                    const res = await fetch('/api/empleados/salario', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: dataToSave.id,
+                            salario: formData.salario ? parseFloat(formData.salario) : null,
+                        }),
+                    });
+                    if (!res.ok) {
+                        const json = await res.json().catch(() => ({}));
+                        throw new Error(json.error || 'No se pudo guardar el salario');
+                    }
+                } catch (salarioError: any) {
+                    console.error('Error guardando salario:', salarioError);
+                    toast.error('Se guardó el empleado, pero falló el salario: ' + (salarioError.message || ''));
+                }
             }
 
             // Sync Polyvalences
