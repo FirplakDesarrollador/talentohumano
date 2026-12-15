@@ -47,7 +47,7 @@ export default function ContratacionPage() {
             const email = (user?.email || '').toLowerCase().trim()
             setUserEmail(email)
             if (email && !ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email) && ARCHIVO_DIGITAL_CON_ACCESO.map(e => e.toLowerCase()).includes(email)) {
-                setActiveTab('archivo')
+                setActiveTab('empleados')
             }
             setAuthLoading(false)
         }
@@ -55,8 +55,9 @@ export default function ContratacionPage() {
     }, [supabase])
 
     const isAdmin = userEmail && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(userEmail)
-    // Acceso limitado: solo puede entrar a la pestaña Archivo Digital, no a
-    // Candidatos, Empleados ni Alertas (datos sensibles fuera de su alcance).
+    // Acceso limitado: entra a Empleados (para ubicar a quien busca) y
+    // Archivo Digital, pero no a Candidatos ni Alertas de Contrato, que son
+    // datos fuera de su alcance.
     const soloArchivoDigital = !isAdmin && userEmail && ARCHIVO_DIGITAL_CON_ACCESO.map(e => e.toLowerCase()).includes(userEmail)
     const tienePermiso = isAdmin || soloArchivoDigital
 
@@ -120,25 +121,23 @@ export default function ContratacionPage() {
             <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
                 <div className="flex bg-slate-100 p-1.5 rounded-2xl w-fit mb-6">
                     {!soloArchivoDigital && (
-                        <>
-                            <button
-                                onClick={() => setActiveTab('candidatos')}
-                                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${activeTab === 'candidatos' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                                    }`}
-                            >
-                                <UserSquare2 className="h-4 w-4" />
-                                Candidatos
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('empleados')}
-                                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${activeTab === 'empleados' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                                    }`}
-                            >
-                                <Users className="h-4 w-4" />
-                                Empleados
-                            </button>
-                        </>
+                        <button
+                            onClick={() => setActiveTab('candidatos')}
+                            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${activeTab === 'candidatos' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                                }`}
+                        >
+                            <UserSquare2 className="h-4 w-4" />
+                            Candidatos
+                        </button>
                     )}
+                    <button
+                        onClick={() => setActiveTab('empleados')}
+                        className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${activeTab === 'empleados' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                            }`}
+                    >
+                        <Users className="h-4 w-4" />
+                        Empleados
+                    </button>
                     <button
                         onClick={() => setActiveTab('archivo')}
                         className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${activeTab === 'archivo' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
@@ -160,7 +159,7 @@ export default function ContratacionPage() {
                 </div>
 
                 {!soloArchivoDigital && activeTab === 'candidatos' && <CandidatosKanban />}
-                {!soloArchivoDigital && activeTab === 'empleados' && <EmpleadosLista onVerArchivo={handleVerArchivo} />}
+                {activeTab === 'empleados' && <EmpleadosLista onVerArchivo={handleVerArchivo} />}
                 {activeTab === 'archivo' && (
                     <ArchivoDigitalTab
                         initialBusqueda={archivoBusqueda}
