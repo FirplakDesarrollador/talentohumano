@@ -321,6 +321,18 @@ export const ADMIN_EMAILS = [
 ];
 
 /**
+ * Correos sin privilegios de ADMIN_EMAILS que igual pueden entrar solo a la
+ * pestaña Archivo Digital dentro de /contratacion (ver, subir, reemplazar y
+ * eliminar documentos), sin ver Candidatos, Empleados ni Alertas de ese
+ * módulo. Reflejado también a nivel de base de datos en la función SQL
+ * is_archivo_digital_autorizado(), que debe mantenerse en sincronía con esta
+ * lista.
+ */
+export const ARCHIVO_DIGITAL_CON_ACCESO = [
+    'juan.morales@firplak.com',
+];
+
+/**
  * Emails of super administrators with access to sensitive modules
  * like the Admin Planner Dashboard integration.
  * Subset of ADMIN_EMAILS.
