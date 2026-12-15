@@ -16,6 +16,8 @@ import {
     Trash2,
     Cloud,
     Pencil,
+    Printer,
+    X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { SubirArchivoModal } from './SubirArchivoModal'
@@ -105,6 +107,10 @@ export function ArchivoDigitalTab({ initialBusqueda, initialCategoria }: Archivo
     const [replaceTarget, setReplaceTarget] = useState<{ doc: Documento; carpeta: string } | null>(null)
     const [replacingId, setReplacingId] = useState<number | null>(null)
     const replaceInputRef = useRef<HTMLInputElement>(null)
+    // Archivos marcados para imprimir juntos (sobrevive a colapsar/expandir
+    // carpetas, por eso se guarda el Documento completo y no solo el id).
+    const [selected, setSelected] = useState<Map<number, Documento>>(new Map())
+    const [printing, setPrinting] = useState(false)
 
     // Si el padre cambia el filtro (ej. "Ver en Archivo Digital" desde un
     // empleado especifico), sincroniza categoria/busqueda con lo nuevo.
@@ -355,6 +361,95 @@ export function ArchivoDigitalTab({ initialBusqueda, initialCategoria }: Archivo
         }
     }
 
+    const toggleSelect = (doc: Documento) => {
+        setSelected(prev => {
+            const next = new Map(prev)
+            if (next.has(doc.id)) next.delete(doc.id)
+            else next.set(doc.id, doc)
+            return next
+        })
+    }
+
+    // Combina los archivos marcados en un solo PDF (los PDF se copian pagina
+    // por pagina, las imagenes se insertan como una pagina) y dispara el
+    // dialogo de impresion nativo del navegador para ese PDF combinado, via
+    // un iframe oculto. Formatos que no son PDF/imagen (docx, xlsx, etc.) no
+    // se pueden combinar asi, se omiten y se avisa cuales quedaron afuera.
+    const handlePrintSelected = async () => {
+        if (selected.size === 0) return
+        setPrinting(true)
+        try {
+            const { PDFDocument } = await import('pdf-lib')
+            const merged = await PDFDocument.create()
+            const omitidos: string[] = []
+
+            for (const doc of Array.from(selected.values())) {
+                try {
+                    const { data: signed, error: signError } = await supabase.storage
+                        .from('archivo-digital')
+                        .createSignedUrl(doc.storage_path, 60 * 5)
+                    if (signError || !signed) { omitidos.push(doc.nombre_archivo); continue }
+
+                    const res = await fetch(signed.signedUrl)
+                    if (!res.ok) { omitidos.push(doc.nombre_archivo); continue }
+                    const bytes = await res.arrayBuffer()
+                    const ext = doc.nombre_archivo.split('.').pop()?.toLowerCase() || ''
+
+                    if (ext === 'pdf') {
+                        const src = await PDFDocument.load(bytes, { ignoreEncryption: true })
+                        const pages = await merged.copyPages(src, src.getPageIndices())
+                        pages.forEach(p => merged.addPage(p))
+                    } else if (ext === 'jpg' || ext === 'jpeg' || ext === 'jfif') {
+                        const img = await merged.embedJpg(bytes)
+                        const page = merged.addPage([img.width, img.height])
+                        page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height })
+                    } else if (ext === 'png') {
+                        const img = await merged.embedPng(bytes)
+                        const page = merged.addPage([img.width, img.height])
+                        page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height })
+                    } else {
+                        omitidos.push(doc.nombre_archivo)
+                    }
+                } catch (err) {
+                    console.error('Error preparando archivo para imprimir:', doc.nombre_archivo, err)
+                    omitidos.push(doc.nombre_archivo)
+                }
+            }
+
+            if (merged.getPageCount() === 0) {
+                toast.error('Ninguno de los archivos seleccionados se pudo preparar para imprimir')
+                return
+            }
+
+            const mergedBytes = await merged.save()
+            const blob = new Blob([mergedBytes as BlobPart], { type: 'application/pdf' })
+            const url = URL.createObjectURL(blob)
+
+            const iframe = document.createElement('iframe')
+            iframe.style.position = 'fixed'
+            iframe.style.right = '0'
+            iframe.style.bottom = '0'
+            iframe.style.width = '0'
+            iframe.style.height = '0'
+            iframe.style.border = '0'
+            iframe.onload = () => {
+                iframe.contentWindow?.focus()
+                iframe.contentWindow?.print()
+            }
+            iframe.src = url
+            document.body.appendChild(iframe)
+
+            if (omitidos.length > 0) {
+                toast.warning(`${omitidos.length} archivo${omitidos.length !== 1 ? 's' : ''} no se pudo incluir (formato no compatible): ${omitidos.join(', ')}`)
+            }
+        } catch (error: any) {
+            console.error('Error preparando impresión combinada:', error)
+            toast.error(error.message || 'No se pudo preparar la impresión')
+        } finally {
+            setPrinting(false)
+        }
+    }
+
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-wrap gap-2">
@@ -490,14 +585,23 @@ export function ArchivoDigitalTab({ initialBusqueda, initialCategoria }: Archivo
                                                                     key={doc.id}
                                                                     className="w-full flex items-center justify-between px-6 py-3.5 hover:bg-blue-50/30 transition-colors text-left group"
                                                                 >
-                                                                    <button
-                                                                        onClick={() => handleOpen(doc)}
-                                                                        disabled={openingId === doc.id}
-                                                                        className="flex items-center gap-3 min-w-0 flex-1"
-                                                                    >
-                                                                        <FileText className="h-4 w-4 text-slate-400 shrink-0" />
-                                                                        <span className="text-sm font-medium text-slate-700 truncate">{doc.nombre_archivo}</span>
-                                                                    </button>
+                                                                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selected.has(doc.id)}
+                                                                            onChange={() => toggleSelect(doc)}
+                                                                            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 shrink-0 cursor-pointer"
+                                                                            title="Marcar para imprimir"
+                                                                        />
+                                                                        <button
+                                                                            onClick={() => handleOpen(doc)}
+                                                                            disabled={openingId === doc.id}
+                                                                            className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                                                                        >
+                                                                            <FileText className="h-4 w-4 text-slate-400 shrink-0" />
+                                                                            <span className="text-sm font-medium text-slate-700 truncate">{doc.nombre_archivo}</span>
+                                                                        </button>
+                                                                    </div>
                                                                     <div className="flex items-center gap-3 shrink-0 pl-4">
                                                                         <span className="text-[10px] font-bold text-slate-400">{formatSize(doc.tamano_bytes)}</span>
                                                                         {openingId === doc.id ? (
@@ -569,6 +673,29 @@ export function ArchivoDigitalTab({ initialBusqueda, initialCategoria }: Archivo
                 onConfirm={handleConfirmDelete}
                 onCancel={() => { if (!eliminando) setDocPorEliminar(null) }}
             />
+
+            {selected.size > 0 && (
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#1e2f3d] text-white rounded-2xl shadow-xl px-5 py-3 flex items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+                    <span className="text-sm font-bold whitespace-nowrap">
+                        {selected.size} archivo{selected.size !== 1 ? 's' : ''} seleccionado{selected.size !== 1 ? 's' : ''}
+                    </span>
+                    <button
+                        onClick={() => setSelected(new Map())}
+                        className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                        title="Cancelar selección"
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                    <button
+                        onClick={handlePrintSelected}
+                        disabled={printing}
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wide transition-colors whitespace-nowrap"
+                    >
+                        {printing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
+                        {printing ? 'Preparando...' : 'Imprimir seleccionados'}
+                    </button>
+                </div>
+            )}
         </div>
     )
 }

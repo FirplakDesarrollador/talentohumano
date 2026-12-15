@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import { ADMIN_EMAILS } from '@/lib/constants/roles'
+import { ADMIN_EMAILS, ARCHIVO_DIGITAL_CON_ACCESO } from '@/lib/constants/roles'
 import { pushArchivoDigitalAOneDrive } from '@/lib/archivoDigital/pushToOneDrive'
 
 const BUCKET = 'archivo-digital'
@@ -25,7 +25,8 @@ export async function POST(request: Request) {
         const supabase = await createClient()
         const { data: { user } } = await supabase.auth.getUser()
 
-        if (!user?.email || !ADMIN_EMAILS.map(e => e.toLowerCase()).includes(user.email.toLowerCase())) {
+        const emailAutorizado = user?.email && [...ADMIN_EMAILS, ...ARCHIVO_DIGITAL_CON_ACCESO].map(e => e.toLowerCase()).includes(user.email.toLowerCase())
+        if (!emailAutorizado) {
             return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
         }
 

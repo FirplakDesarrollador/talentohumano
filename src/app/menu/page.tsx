@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { NIVELES_CARGO, ADMIN_LEVELS, APPROVER_LEVELS, ADMIN_EMAILS, GESTOR_LEVELS, GESTOR_EXCLUDED_EMAILS, AUMENTOS_SALARIALES_LEVELS, AUSENTISMOS_LEVELS, PROCESOS_DISCIPLINARIOS_LEVELS, PROCESOS_DISCIPLINARIOS_EMAILS, JEFES_MOLDES, ANALISTAS_CON_ACCESO } from '@/lib/constants/roles'
+import { NIVELES_CARGO, ADMIN_LEVELS, APPROVER_LEVELS, ADMIN_EMAILS, GESTOR_LEVELS, GESTOR_EXCLUDED_EMAILS, AUMENTOS_SALARIALES_LEVELS, AUSENTISMOS_LEVELS, PROCESOS_DISCIPLINARIOS_LEVELS, PROCESOS_DISCIPLINARIOS_EMAILS, JEFES_MOLDES, ANALISTAS_CON_ACCESO, ARCHIVO_DIGITAL_CON_ACCESO } from '@/lib/constants/roles'
 import { resolveUserProfile } from '@/lib/auth/resolveUserProfile'
 import { Button } from '@/components/ui/button'
 import {
@@ -212,7 +212,10 @@ export default function MenuPage() {
             title: 'Contratación',
             href: '/contratacion',
             icon: UserPlus,
-            visible: normalizedUserEmail && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(normalizedUserEmail)
+            visible: normalizedUserEmail && (
+                ADMIN_EMAILS.map(e => e.toLowerCase()).includes(normalizedUserEmail) ||
+                ARCHIVO_DIGITAL_CON_ACCESO.map(e => e.toLowerCase()).includes(normalizedUserEmail)
+            )
         },
         {
             title: 'Selección',
