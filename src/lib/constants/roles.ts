@@ -317,7 +317,8 @@ export const ADMIN_EMAILS = [
     'analista2.desarrollo@firplak.com',
     'alejandro.isaza@firplak.com',
     'daniel.jimenez@firplak.com',
-    'juan.bedoya@firplak.com'
+    'juan.bedoya@firplak.com',
+    'maria.sierra@firplak.com'
 ];
 
 /**
