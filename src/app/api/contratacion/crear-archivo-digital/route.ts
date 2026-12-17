@@ -3,8 +3,54 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { ADMIN_EMAILS } from '@/lib/constants/roles'
 import { pushArchivoDigitalAOneDrive } from '@/lib/archivoDigital/pushToOneDrive'
+import { sendTeamsMessage } from '@/lib/teams/sendTeamsMessage'
 
 const BUCKET = 'archivo-digital'
+// Encargado de archivar los documentos de toda la empresa: se le avisa por
+// Teams cada vez que se crea (por primera vez) la carpeta de un ingreso nuevo.
+const NOTIFICAR_NUEVO_INGRESO_A = 'juan.morales@firplak.com'
+
+function formatFecha(fecha: string | null | undefined): string {
+    if (!fecha) return 'No especificada'
+    const iso = fecha.includes('T') ? fecha : `${fecha}T00:00:00`
+    return new Date(iso).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })
+}
+
+// Best-effort: un fallo notificando por Teams no debe tumbar la creacion del
+// archivo digital, que ya quedo guardada en ese punto.
+async function notificarNuevoIngreso(datos: {
+    nombreCompleto: string
+    cedula: number
+    cargo?: string | null
+    area?: string | null
+    telefono?: string | null
+    email?: string | null
+    direccion?: string | null
+    barrio?: string | null
+    fecha_nacimiento?: string | null
+    lugar_nacimiento?: string | null
+    archivosCopiados: number
+}) {
+    try {
+        const direccionCompleta = [datos.direccion, datos.barrio].filter(Boolean).join(' — ')
+        await sendTeamsMessage(NOTIFICAR_NUEVO_INGRESO_A, `
+            <p><strong>Nuevo ingreso: ${datos.nombreCompleto}</strong></p>
+            <p>
+                Cédula: <strong>${datos.cedula}</strong><br/>
+                Cargo: ${datos.cargo || 'N/A'}<br/>
+                Área: ${datos.area || 'N/A'}<br/>
+                Teléfono: ${datos.telefono || 'N/A'}<br/>
+                Correo: ${datos.email || 'N/A'}<br/>
+                Dirección: ${direccionCompleta || 'N/A'}<br/>
+                Fecha de nacimiento: ${formatFecha(datos.fecha_nacimiento)}<br/>
+                Lugar de nacimiento: ${datos.lugar_nacimiento || 'N/A'}
+            </p>
+            <p>Se creó su carpeta en Archivo Digital con ${datos.archivosCopiados} documento${datos.archivosCopiados !== 1 ? 's' : ''}.</p>
+        `)
+    } catch (err) {
+        console.error('Error notificando por Teams el nuevo ingreso a Archivo Digital:', err)
+    }
+}
 
 // Nombres legibles para los "tipo" de BD_Postulacion.Documentos (mas claros
 // que el nombre de archivo aleatorio que genera el formulario de postulacion).
@@ -78,7 +124,10 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
         }
 
-        const { candidatoId, cedula, nombreCompleto } = await request.json()
+        const {
+            candidatoId, cedula, nombreCompleto,
+            cargo, area, telefono, email, direccion, barrio, fecha_nacimiento, lugar_nacimiento,
+        } = await request.json()
         const cedulaNum = Number(cedula)
         if (!candidatoId || !Number.isFinite(cedulaNum) || cedulaNum <= 0 || !nombreCompleto) {
             return NextResponse.json({ error: 'Faltan datos del candidato' }, { status: 400 })
@@ -167,6 +216,18 @@ export async function POST(request: Request) {
                 bytes,
                 documentoId: inserted?.id,
                 contentType,
+            })
+        }
+
+        // Solo la primera vez que la carpeta queda con archivos (no en los
+        // reintentos idempotentes posteriores, ej. el respaldo tras generar
+        // el contrato) se avisa del nuevo ingreso.
+        if (nombresExistentesAntes.size === 0 && archivosCopiados > 0) {
+            await notificarNuevoIngreso({
+                nombreCompleto: nombreParaCarpeta,
+                cedula: cedulaNum,
+                cargo, area, telefono, email, direccion, barrio, fecha_nacimiento, lugar_nacimiento,
+                archivosCopiados,
             })
         }
 

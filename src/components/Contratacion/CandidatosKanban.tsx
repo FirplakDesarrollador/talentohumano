@@ -137,6 +137,14 @@ export function CandidatosKanban() {
                     candidatoId: candidate.id,
                     cedula: candidate.cedula,
                     nombreCompleto: candidate.nombre_completo,
+                    cargo: candidate.cargo,
+                    area: candidate.area,
+                    telefono: candidate.telefono,
+                    email: candidate.email,
+                    direccion: candidate.direccion,
+                    barrio: candidate.barrio,
+                    fecha_nacimiento: candidate.fecha_nacimiento,
+                    lugar_nacimiento: candidate.lugar_nacimiento,
                 }),
             })
             const json = await res.json()
