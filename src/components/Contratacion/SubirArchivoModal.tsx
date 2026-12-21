@@ -43,7 +43,13 @@ export function SubirArchivoModal({ isOpen, onClose, categoria, carpetaOrigen, o
 
     const addFiles = (incoming: FileList | null) => {
         if (!incoming || incoming.length === 0) return
-        setFiles(prev => [...prev, ...Array.from(incoming)])
+        // Hay que copiar el FileList a un array YA, de forma sincronica: es una
+        // referencia viva al input, y el onChange la vacia justo despues
+        // (e.target.value = ''). Si Array.from(incoming) se evalua mas tarde,
+        // dentro del updater de setFiles, React puede ejecutarlo despues de
+        // ese reset y terminar agregando un array vacio.
+        const newFiles = Array.from(incoming)
+        setFiles(prev => [...prev, ...newFiles])
     }
 
     const removeFile = (index: number) => {
@@ -157,19 +163,19 @@ export function SubirArchivoModal({ isOpen, onClose, categoria, carpetaOrigen, o
                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                             Archivos {files.length > 0 ? `(${files.length})` : ''}
                         </label>
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            multiple
+                            className="hidden"
+                            disabled={isSaving}
+                            onChange={(e) => { addFiles(e.target.files); e.target.value = '' }}
+                        />
                         <div
                             onClick={() => fileInputRef.current?.click()}
                             className={`flex flex-col items-center justify-center gap-2 h-28 rounded-2xl border-2 border-dashed transition-all cursor-pointer ${files.length > 0 ? 'border-blue-300 bg-blue-50/40' : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
                                 } ${isSaving ? 'pointer-events-none opacity-50' : ''}`}
                         >
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                multiple
-                                className="hidden"
-                                disabled={isSaving}
-                                onChange={(e) => { addFiles(e.target.files); e.target.value = '' }}
-                            />
                             <UploadCloud className="h-7 w-7 text-gray-400" />
                             <span className="text-xs font-bold text-gray-400 uppercase tracking-widest px-4 text-center">
                                 {files.length > 0 ? 'Agregar más archivos' : 'Haz clic para elegir uno o varios archivos'}
