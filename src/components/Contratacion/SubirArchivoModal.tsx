@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { X, UploadCloud, FileText, Loader2, Check, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -28,7 +28,6 @@ export function SubirArchivoModal({ isOpen, onClose, categoria, carpetaOrigen, o
     // que se vea el progreso de la tanda en vez de un solo spinner generico.
     const [progress, setProgress] = useState<Record<number, 'pendiente' | 'subiendo' | 'ok' | 'error'>>({})
     const [justFinished, setJustFinished] = useState(false)
-    const fileInputRef = useRef<HTMLInputElement>(null)
 
     if (!isOpen) return null
 
@@ -157,29 +156,22 @@ export function SubirArchivoModal({ isOpen, onClose, categoria, carpetaOrigen, o
                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                             Archivos {files.length > 0 ? `(${files.length})` : ''}
                         </label>
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            multiple
-                            className="hidden"
-                            disabled={isSaving}
-                            onChange={(e) => {
-                                addFiles(e.target.files)
-                                if (fileInputRef.current) fileInputRef.current.value = ''
-                            }}
-                        />
-                        <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={isSaving}
-                            className={`w-full flex flex-col items-center justify-center gap-2 h-28 rounded-2xl border-2 border-dashed transition-all cursor-pointer disabled:cursor-default disabled:opacity-50 ${files.length > 0 ? 'border-blue-300 bg-blue-50/40' : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
-                                }`}
+                        <label
+                            className={`flex flex-col items-center justify-center gap-2 h-28 rounded-2xl border-2 border-dashed transition-all cursor-pointer ${files.length > 0 ? 'border-blue-300 bg-blue-50/40' : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
+                                } ${isSaving ? 'pointer-events-none opacity-50' : ''}`}
                         >
+                            <input
+                                type="file"
+                                multiple
+                                className="hidden"
+                                disabled={isSaving}
+                                onChange={(e) => { addFiles(e.target.files); e.target.value = '' }}
+                            />
                             <UploadCloud className="h-7 w-7 text-gray-400" />
                             <span className="text-xs font-bold text-gray-400 uppercase tracking-widest px-4 text-center">
                                 {files.length > 0 ? 'Agregar más archivos' : 'Haz clic para elegir uno o varios archivos'}
                             </span>
-                        </button>
+                        </label>
 
                         {files.length > 0 && (
                             <div className="divide-y divide-gray-50 border-2 border-gray-100 rounded-2xl overflow-hidden max-h-48 overflow-y-auto">
