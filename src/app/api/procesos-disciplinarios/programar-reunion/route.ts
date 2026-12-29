@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 
-const RENATA_EMAIL = 'renata.lainez@firplak.com'
+const MARIA_EMAIL = 'maria.sierra@firplak.com'
 const APP_URL = 'https://talentohumano.vercel.app'
 
 // Colombia (America/Bogota) esta fija en UTC-05:00 todo el año, sin horario de verano.
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
         const empleadoCorreo = (empleado as any)?.correo_electronico as string | null
 
         const attendees: any[] = [
-            { emailAddress: { address: RENATA_EMAIL, name: 'Renata Lainez' }, type: 'required' },
+            { emailAddress: { address: MARIA_EMAIL, name: 'Maria Sierra' }, type: 'required' },
         ]
         if (empleadoCorreo) {
             attendees.push({ emailAddress: { address: empleadoCorreo, name: p.nombreCompleto || 'Empleado' }, type: 'required' })
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
         }
 
         const token = await getMsToken()
-        const graphRes = await fetch(`https://graph.microsoft.com/v1.0/users/${RENATA_EMAIL}/events`, {
+        const graphRes = await fetch(`https://graph.microsoft.com/v1.0/users/${MARIA_EMAIL}/events`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
             body: JSON.stringify(eventData),

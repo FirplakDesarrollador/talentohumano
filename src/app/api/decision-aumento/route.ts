@@ -33,7 +33,7 @@ export async function POST(request: Request) {
                 .single();
             if (aumentoError || !aumento) throw aumentoError || new Error('Solicitud no encontrada');
 
-            // Notifica tanto a Renata (Teams + correo) como al solicitante (Teams),
+            // Notifica tanto a Maria (Teams + correo) como al solicitante (Teams),
             // igual que el otro camino de decision (la pantalla interna de
             // Aumentos Salariales). Este es el que realmente se usa casi siempre,
             // ya que es el link que llega por correo/Teams al aprobador.

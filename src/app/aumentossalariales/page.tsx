@@ -247,7 +247,7 @@ export default function AumentosSalarialesPage() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ aumentoId: item.id, decision }),
-            }).catch(err => console.error('Error notificando la decisión a Renata:', err))
+            }).catch(err => console.error('Error notificando la decisión a Maria:', err))
         } catch (err: any) {
             console.error('Error updating request:', err)
             toast.error('No se pudo actualizar la solicitud')

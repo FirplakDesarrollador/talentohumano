@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sendTeamsMessage } from '@/lib/teams/sendTeamsMessage';
 
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
-const RENATA_EMAIL = 'renata.lainez@firplak.com';
+const MARIA_EMAIL = 'maria.sierra@firplak.com';
 
 function formatFecha(fecha: string | null): string {
     if (!fecha) return 'No especificada';
@@ -54,7 +54,7 @@ async function enviarCorreo(token: string, toEmail: string, subject: string, con
 
 /**
  * Notifica la decision (Aprobado/Rechazado) de una solicitud de vacaciones a
- * Renata (Teams + correo, siempre) y a quien solicitó las vacaciones (Teams +
+ * Maria (Teams + correo, siempre) y a quien solicitó las vacaciones (Teams +
  * correo, usando el campo "correo" ya guardado en la fila). Punto unico usado
  * tanto por el flujo publico por token (/api/decision-vacaciones, el link que
  * le llega al jefe) como por la aprobacion interna en la app
@@ -91,19 +91,19 @@ export async function notificarDecisionVacacion(vacacionId: number, decision: 'A
             Días en tiempo: ${v.DiasEnTiempo || 0} — Días en dinero: ${v.DiasEnDinero || 0}
         `;
 
-        // Renata: Teams + correo, siempre.
+        // Maria: Teams + correo, siempre.
         try {
-            await sendTeamsMessage(RENATA_EMAIL, `
+            await sendTeamsMessage(MARIA_EMAIL, `
                 <p><strong>Solicitud de vacaciones ${decisionLabel}</strong> por ${jefeNombre}.</p>
                 <p>${detalle}</p>
             `);
         } catch (teamsError) {
-            console.error('Error notificando por Teams a Renata sobre la decision de vacaciones:', teamsError);
+            console.error('Error notificando por Teams a Maria sobre la decision de vacaciones:', teamsError);
         }
 
         try {
             const msToken = await getMsToken();
-            await enviarCorreo(msToken, RENATA_EMAIL, `Solicitud de vacaciones ${decisionLabel}: ${empleadoNombre}`, `
+            await enviarCorreo(msToken, MARIA_EMAIL, `Solicitud de vacaciones ${decisionLabel}: ${empleadoNombre}`, `
                 <div style="font-family: Arial, sans-serif; color: #333;">
                     <h2>Solicitud de vacaciones ${decisionLabel}</h2>
                     <p><strong>${jefeNombre}</strong> ${verbo} la solicitud de vacaciones de <strong>${empleadoNombre}</strong>.</p>
@@ -112,7 +112,7 @@ export async function notificarDecisionVacacion(vacacionId: number, decision: 'A
                 </div>
             `);
         } catch (mailError) {
-            console.error('Error enviando correo a Renata sobre la decision de vacaciones:', mailError);
+            console.error('Error enviando correo a Maria sobre la decision de vacaciones:', mailError);
         }
 
         // Solicitante: Teams + correo, si quedó registrado en la fila.

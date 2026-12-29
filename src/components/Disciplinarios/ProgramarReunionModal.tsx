@@ -32,7 +32,7 @@ export function ProgramarReunionModal({ proceso, onClose }: ProgramarReunionModa
             if (!res.ok) throw new Error(json.error || 'No se pudo programar la reunión')
 
             if (json.empleadoSinCorreo) {
-                toast.warning('Reunión creada, pero el empleado no tiene correo registrado: solo quedó invitada Renata')
+                toast.warning('Reunión creada, pero el empleado no tiene correo registrado: solo quedó invitada Maria')
             } else {
                 toast.success('Reunión de Teams programada e invitaciones enviadas')
             }
@@ -55,7 +55,7 @@ export function ProgramarReunionModal({ proceso, onClose }: ProgramarReunionModa
                     </button>
                 </div>
                 <p className="text-sm text-slate-500 font-medium mt-1 mb-6">
-                    Se creará una reunión de Teams con Renata Lainez y el empleado para la audiencia de descargos.
+                    Se creará una reunión de Teams con Maria Sierra y el empleado para la audiencia de descargos.
                 </p>
 
                 <div className="space-y-4">

@@ -6,7 +6,7 @@ import { pushArchivoDigitalAOneDrive } from '@/lib/archivoDigital/pushToOneDrive
 import { decryptSalario } from '@/lib/crypto/salario';
 
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
-const RENATA_EMAIL = 'renata.lainez@firplak.com';
+const MARIA_EMAIL = 'maria.sierra@firplak.com';
 
 function sanitizeStorageKey(text: string): string {
     return text
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
                         <p style="color:#b91c1c;"><strong>Nota:</strong> la carta de no continuación aún no se adjunta automáticamente — falta cargar la plantilla en el sistema. Por favor genérala manualmente por ahora.</p>
                     </div>
                 `;
-                await enviarCorreo(msToken, RENATA_EMAIL, `No continuidad: ${(empleado as any).nombreCompleto}`, contenido);
+                await enviarCorreo(msToken, MARIA_EMAIL, `No continuidad: ${(empleado as any).nombreCompleto}`, contenido);
             } else {
                 const empleadoCorreo = ((empleado as any).correo_electronico || '').trim();
                 const empleadoNombre = ((empleado as any).nombreCompleto || '').trim();
@@ -225,7 +225,7 @@ export async function POST(request: Request) {
                     }
                 }
 
-                const contenidoRenata = `
+                const contenidoMaria = `
                     <div style="font-family: Arial, sans-serif; color: #333;">
                         <h2>Decisión de Contrato</h2>
                         <p><strong>${alerta.jefe_nombre || 'El jefe directo'}</strong> decidió: <strong>${decisionLabel}</strong> para <strong>${empleadoNombre}</strong> (${(empleado as any).cargo || 'sin cargo'}, ${(empleado as any).planta || 'sin planta'}).</p>
@@ -236,7 +236,7 @@ export async function POST(request: Request) {
                         ${contratoNota}
                     </div>
                 `;
-                await enviarCorreo(msToken, RENATA_EMAIL, `Decisión de contrato: ${empleadoNombre}`, contenidoRenata, attachments);
+                await enviarCorreo(msToken, MARIA_EMAIL, `Decisión de contrato: ${empleadoNombre}`, contenidoMaria, attachments);
 
                 if (empleadoCorreo && mensaje) {
                     const contenidoEmpleado = `
