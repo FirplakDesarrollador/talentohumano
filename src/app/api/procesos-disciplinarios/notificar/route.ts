@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
-const RENATA_EMAIL = 'renata.lainez@firplak.com';
+const MARIA_EMAIL = 'maria.sierra@firplak.com';
 const APP_URL = 'https://talentohumano.vercel.app';
 
 async function getMsToken(): Promise<string> {
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
         `;
 
         const token = await getMsToken();
-        await enviarCorreo(token, RENATA_EMAIL, `Nuevo proceso disciplinario: ${p.nombreCompleto || 'Empleado'}`, contenido);
+        await enviarCorreo(token, MARIA_EMAIL, `Nuevo proceso disciplinario: ${p.nombreCompleto || 'Empleado'}`, contenido);
 
         return NextResponse.json({ success: true });
     } catch (error: any) {

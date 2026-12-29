@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sendTeamsMessage } from '@/lib/teams/sendTeamsMessage';
 
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
-const RENATA_EMAIL = 'renata.lainez@firplak.com';
+const MARIA_EMAIL = 'maria.sierra@firplak.com';
 
 function formatCurrency(amount: number): string {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
@@ -52,12 +52,12 @@ async function enviarCorreo(token: string, toEmail: string, subject: string, con
 
 /**
  * Notifica la decision (Aprobada/Rechazada) de una solicitud de aumento
- * salarial a Renata (Teams + correo, siempre) y al solicitante (Teams, si
+ * salarial a Maria (Teams + correo, siempre) y al solicitante (Teams, si
  * tiene correo registrado en "usuarios"). Punto unico usado tanto por el
  * flujo publico por token (/api/decision-aumento) como por la pantalla
  * interna de Aumentos Salariales (/api/aumentos-salariales/notificar-decision),
  * para que ninguno de los dos caminos de aprobar/rechazar se quede sin avisar
- * a Renata.
+ * a Maria.
  *
  * Best-effort: nunca lanza. Un fallo aqui no debe revertir ni bloquear la
  * decision ya registrada en la base de datos.
@@ -90,8 +90,8 @@ export async function notificarDecisionAumento(aumentoId: number, decision: 'Apr
             : a.cargoAnterior;
         const decisionLabel = decision === 'Aprobada' ? 'aprobada' : 'rechazada';
 
-        // Renata: Teams + correo, siempre (igual que en la notificacion de creacion).
-        const mensajeRenataTeams = `
+        // Maria: Teams + correo, siempre (igual que en la notificacion de creacion).
+        const mensajeMariaTeams = `
             <p><strong>Solicitud de aumento salarial ${decisionLabel}</strong></p>
             <p>
                 Empleado: <strong>${empleadoNombre}</strong><br/>
@@ -103,14 +103,14 @@ export async function notificarDecisionAumento(aumentoId: number, decision: 'Apr
             </p>
         `;
         try {
-            await sendTeamsMessage(RENATA_EMAIL, mensajeRenataTeams);
+            await sendTeamsMessage(MARIA_EMAIL, mensajeMariaTeams);
         } catch (teamsError) {
-            console.error('Error notificando por Teams a Renata sobre la decision del aumento:', teamsError);
+            console.error('Error notificando por Teams a Maria sobre la decision del aumento:', teamsError);
         }
 
         try {
             const token = await getMsToken();
-            const contenidoRenata = `
+            const contenidoMaria = `
                 <div style="font-family: Arial, sans-serif; color: #333;">
                     <h2>Solicitud de aumento salarial ${decisionLabel}</h2>
                     <p>
@@ -125,9 +125,9 @@ export async function notificarDecisionAumento(aumentoId: number, decision: 'Apr
                     <p style="font-size:12px;color:#888;">Este es un mensaje automático del sistema de Talento Humano.</p>
                 </div>
             `;
-            await enviarCorreo(token, RENATA_EMAIL, `Solicitud de aumento salarial ${decisionLabel}: ${empleadoNombre}`, contenidoRenata);
+            await enviarCorreo(token, MARIA_EMAIL, `Solicitud de aumento salarial ${decisionLabel}: ${empleadoNombre}`, contenidoMaria);
         } catch (mailError) {
-            console.error('Error enviando correo a Renata sobre la decision del aumento:', mailError);
+            console.error('Error enviando correo a Maria sobre la decision del aumento:', mailError);
         }
 
         // Solicitante: Teams, si tiene correo registrado.

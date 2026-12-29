@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
         return NextResponse.json({ success: true });
     } catch (error: any) {
-        console.error('Error notificando a Renata sobre la decision del aumento:', error);
+        console.error('Error notificando a Maria sobre la decision del aumento:', error);
         return NextResponse.json({ error: error.message || 'Error interno del servidor' }, { status: 500 });
     }
 }

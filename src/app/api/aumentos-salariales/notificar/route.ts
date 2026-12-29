@@ -5,7 +5,7 @@ import { sendTeamsMessage } from '@/lib/teams/sendTeamsMessage';
 
 const APP_URL = 'https://talentohumano.vercel.app';
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
-const RENATA_EMAIL = 'renata.lainez@firplak.com';
+const MARIA_EMAIL = 'maria.sierra@firplak.com';
 
 function formatCurrency(amount: number): string {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
             `;
             await enviarCorreo(msToken, aprobadorCorreo, `Solicitud de aumento salarial: ${empleadoNombre}`, contenidoAprobador);
 
-            const contenidoRenata = `
+            const contenidoMaria = `
                 <div style="font-family: Arial, sans-serif; color: #333;">
                     <h2>Nueva solicitud de aumento salarial</h2>
                     <p>Se creó una solicitud de aumento salarial para <strong>${empleadoNombre}</strong> (${cargoTexto}).</p>
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
                     <p style="font-size:12px;color:#888;">Este es un mensaje informativo automático del sistema de Talento Humano.</p>
                 </div>
             `;
-            await enviarCorreo(msToken, RENATA_EMAIL, `Nueva solicitud de aumento salarial: ${empleadoNombre}`, contenidoRenata);
+            await enviarCorreo(msToken, MARIA_EMAIL, `Nueva solicitud de aumento salarial: ${empleadoNombre}`, contenidoMaria);
         } catch (mailError) {
             console.error('Error enviando correos de aumentos-salariales:', mailError);
         }

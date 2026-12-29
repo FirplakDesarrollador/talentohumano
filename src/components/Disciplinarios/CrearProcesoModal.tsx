@@ -149,7 +149,7 @@ export function CrearProcesoModal({ isOpen, onClose, empleadoId, onSuccess, proc
                 if (error) throw error
                 toast.success('Proceso disciplinario creado correctamente')
 
-                // Notifica por correo a Renata (mejor esfuerzo: si falla, no bloquea la creacion)
+                // Notifica por correo a Maria (mejor esfuerzo: si falla, no bloquea la creacion)
                 if (inserted?.id) {
                     fetch('/api/procesos-disciplinarios/notificar', {
                         method: 'POST',

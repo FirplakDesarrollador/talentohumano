@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const APP_URL = 'https://talentohumano.vercel.app';
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
-const RENATA_EMAIL = 'renata.lainez@firplak.com';
+const MARIA_EMAIL = 'maria.sierra@firplak.com';
 const DIAS_RECORDATORIO = 8;
 
 function formatCurrency(amount: number): string {
@@ -132,14 +132,14 @@ export async function GET(request: Request) {
                 `;
                 await enviarCorreo(msToken, aprobadorCorreo, `Recordatorio: solicitud de aumento salarial de ${empleadoNombre}`, contenidoAprobador);
 
-                const contenidoRenata = `
+                const contenidoMaria = `
                     <div style="font-family: Arial, sans-serif; color: #333;">
                         <h2>Recordatorio: solicitud de aumento salarial sin resolver</h2>
                         <p>Hace <strong>${dias} días</strong> se creó la solicitud de aumento salarial de <strong>${empleadoNombre}</strong> (${cargoTexto}) y <strong>${aprobadorNombre}</strong> aún no la aprueba ni la rechaza.</p>
                         <p style="font-size:12px;color:#888;">Este es un mensaje informativo automático del sistema de Talento Humano.</p>
                     </div>
                 `;
-                await enviarCorreo(msToken, RENATA_EMAIL, `Recordatorio: solicitud de aumento salarial sin resolver (${empleadoNombre})`, contenidoRenata);
+                await enviarCorreo(msToken, MARIA_EMAIL, `Recordatorio: solicitud de aumento salarial sin resolver (${empleadoNombre})`, contenidoMaria);
 
                 await supabase
                     .from('aumentosSalariales')

@@ -266,7 +266,7 @@ export const FormularioAusentismo: React.FC<FormularioAusentismoProps> = ({ onSu
 
                 toast.success('Ausentismo registrado correctamente');
 
-                // Notifica a Renata (y a Vinculamos si aplica) en segundo plano: un fallo
+                // Notifica a Maria (y a Vinculamos si aplica) en segundo plano: un fallo
                 // al enviar el correo no debe impedir que el registro quede guardado.
                 if (inserted?.Id) {
                     fetch('/api/ausentismos/notificar', {

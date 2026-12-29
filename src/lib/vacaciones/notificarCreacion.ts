@@ -4,7 +4,7 @@ import { sendTeamsMessage } from '@/lib/teams/sendTeamsMessage';
 
 const APP_URL = 'https://talentohumano.vercel.app';
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
-const RENATA_EMAIL = 'renata.lainez@firplak.com';
+const MARIA_EMAIL = 'maria.sierra@firplak.com';
 
 function formatFecha(fecha: string | null): string {
     if (!fecha) return 'No especificada';
@@ -58,7 +58,7 @@ async function enviarCorreo(token: string, toEmail: string, subject: string, con
  * Notifica la creacion de una solicitud de vacaciones: genera un token de
  * decision y se lo envia al jefe inmediato (Teams + correo, con un link
  * publico para aprobar/rechazar sin login, igual que Aumentos Salariales), y
- * avisa a Renata (Teams + correo) de forma informativa.
+ * avisa a Maria (Teams + correo) de forma informativa.
  *
  * Best-effort: nunca lanza. Un fallo aqui no debe revertir la solicitud ya
  * guardada en la base de datos.
@@ -124,7 +124,7 @@ export async function notificarCreacionVacacion(vacacionId: number): Promise<voi
                 </div>
             `);
 
-            const contenidoRenata = `
+            const contenidoMaria = `
                 <div style="font-family: Arial, sans-serif; color: #333;">
                     <h2>Nueva solicitud de vacaciones</h2>
                     <p>Se creó una solicitud de vacaciones para <strong>${empleadoNombre}</strong>.</p>
@@ -132,18 +132,18 @@ export async function notificarCreacionVacacion(vacacionId: number): Promise<voi
                     <p style="font-size:12px;color:#888;">Este es un mensaje informativo automático del sistema de Talento Humano.</p>
                 </div>
             `;
-            await enviarCorreo(msToken, RENATA_EMAIL, `Nueva solicitud de vacaciones: ${empleadoNombre}`, contenidoRenata);
+            await enviarCorreo(msToken, MARIA_EMAIL, `Nueva solicitud de vacaciones: ${empleadoNombre}`, contenidoMaria);
         } catch (mailError) {
             console.error('Error enviando correos de creacion de solicitud de vacaciones:', mailError);
         }
 
         try {
-            await sendTeamsMessage(RENATA_EMAIL, `
+            await sendTeamsMessage(MARIA_EMAIL, `
                 <p><strong>Nueva solicitud de vacaciones</strong> creada para <strong>${empleadoNombre}</strong>.</p>
                 <p>${detalle}<br/>Pendiente de aprobación de: <strong>${v['Nombre del Jefe'] || 'No especificado'}</strong></p>
             `);
         } catch (teamsError) {
-            console.error('Error notificando por Teams a Renata sobre la nueva solicitud de vacaciones:', teamsError);
+            console.error('Error notificando por Teams a Maria sobre la nueva solicitud de vacaciones:', teamsError);
         }
     } catch (error) {
         console.error('Error notificando la creacion de la solicitud de vacaciones:', error);

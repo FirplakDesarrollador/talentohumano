@@ -396,7 +396,7 @@ export default function VacacionesPage() {
             if (insertError) throw insertError
 
             // Le avisa al jefe inmediato (con link para aprobar/rechazar sin login) y
-            // a Renata. Best-effort: si falla la notificacion, la solicitud ya quedo
+            // a Maria. Best-effort: si falla la notificacion, la solicitud ya quedo
             // guardada igual.
             if (inserted?.id) {
                 fetch('/api/vacaciones/notificar', {

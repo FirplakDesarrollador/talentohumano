@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 const SENDER_EMAIL = 'analista.desarrollador@firplak.com';
-const RENATA_EMAIL = 'renata.lainez@firplak.com';
+const MARIA_EMAIL = 'maria.sierra@firplak.com';
 const VINCULAMOS_EMAIL = 'incapacidades@vinculamos.com.co';
 const APP_URL = 'https://talentohumano.vercel.app';
 
@@ -114,12 +114,12 @@ export async function POST(request: Request) {
         const token = await getMsToken();
         const subject = `Nuevo ausentismo: ${a['Nombre Completo'] || 'Empleado'} (${requiereDescuento ? 'con descuento de nómina' : 'sin descuento de nómina'})`;
 
-        const destinatarios = [RENATA_EMAIL];
+        const destinatarios = [MARIA_EMAIL];
         if (esVinculamos) destinatarios.push(VINCULAMOS_EMAIL);
 
         if (testRecipient) {
             // Modo de prueba: todo se envía únicamente al destinatario de prueba,
-            // sin tocar a Renata ni a Vinculamos. Se informa quién lo habría
+            // sin tocar a Maria ni a Vinculamos. Se informa quién lo habría
             // recibido en producción para poder verificar la lógica.
             await enviarCorreo(token, [testRecipient], `[PRUEBA] ${subject}`, contenido);
             return NextResponse.json({ success: true, modo: 'prueba', enviadoA: [testRecipient], destinatariosEnProduccionSerian: destinatarios });
